@@ -4,7 +4,9 @@
 
 **線上版**：<https://lushinshang.github.io/equipment-gallery/>
 
-![F-16V Block 70 分解圖](./workspace/items/f-16v-block70/cover.jpg)
+| F-16V Block 70 | Tesla Model Y | 康定級飛彈巡防艦 |
+| --- | --- | --- |
+| [![F-16V Block 70 分解圖](./workspace/items/f-16v-block70/cover.jpg)](https://lushinshang.github.io/equipment-gallery/items/f-16v-block70/) | [![Tesla Model Y 分解圖](./workspace/items/tesla-model-y-2025/cover.jpg)](https://lushinshang.github.io/equipment-gallery/items/tesla-model-y-2025/) | [![康定級飛彈巡防艦 3D 圖鑑](./workspace/links/kangding.jpg)](https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html) |
 
 ## 收錄裝備
 
@@ -25,6 +27,9 @@
 | 滾轉、減速板、後燃器 | 飛行時才會出現的動作鈕（F-16V） |
 | 行駛、減速回收、充電、開門展示 | Model Y 的情境鈕。光點表示電流方向：橘紅色流出電池，綠色流入電池 |
 | 拖曳、滾輪、點零件 | 旋轉、縮放、看零件說明 |
+| 全部裝備 | 左上角連結，回到首頁 |
+
+康定級的按鈕不同，見它的[操作說明](./kangding/KANGDING_GUIDE.md)。
 
 系統設定「減少動態效果」時，飛機不起伏，雲不移動。按鈕直接切到結果，不播放起降動畫。車輛的光點改成靜止的箭頭。
 
@@ -64,7 +69,7 @@ docker compose up -d                 # 開啟 http://localhost:5173/kangding_v2.
 ./verify.sh                          # 自動驗證，約 4 分鐘
 ```
 
-本機的首頁（5174）連不到康定級，合併後的網站才連得到。推送到 `main` 後，GitHub Actions 會用 `build-site.sh` 把兩邊組成一個網站。
+本機的首頁（5174）連不到康定級，康定級的「全部裝備」在本機也回不到首頁，合併後的網站才互相連得到。推送到 `main` 後，GitHub Actions 會用 `build-site.sh` 把兩邊組成一個網站。
 
 放在別處的作品，在 `workspace/links/` 加一個 `.json` 與同名 `.jpg` 就會出現在首頁。
 

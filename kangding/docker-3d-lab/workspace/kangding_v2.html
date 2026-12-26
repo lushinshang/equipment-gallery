@@ -26,7 +26,14 @@
       button { font: inherit; color: inherit; cursor: pointer; }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
-      #title { top: 20px; left: 24px; padding: 11px 16px 12px; pointer-events: none; }
+      #title {
+        top: 20px; left: 24px; padding: 11px 16px 12px; pointer-events: none;
+        display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline;
+      }
+      #title p { grid-column: 1 / -1; }
+      #home { position: relative; pointer-events: auto; font-size: 13px; color: var(--signal); white-space: nowrap; }
+      #home::after { content: ""; position: absolute; inset: -12px -8px; } /* 加大觸控範圍 */
+      #home:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
       #title h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.35; }
       #title p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 
@@ -140,7 +147,7 @@
 
       @media (max-width: 900px) {
         #title { top: 10px; left: 10px; right: 10px; padding: 9px 14px 10px; }
-        #title h1 { font-size: 16px; }
+        #title h1 { font-size: 14px; }
         #tools { top: 72px; left: 10px; max-width: calc(100vw - 20px); overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding: 4px 6px; }
         #tools::-webkit-scrollbar { display: none; }
         #cutaway-slider { width: 72px; }
@@ -203,6 +210,7 @@
   </head>
   <body>
     <header id="title" class="surface">
+      <a id="home" href="../">全部裝備</a>
       <h1>康定級飛彈巡防艦 V3.3｜全裝備拆解展示</h1>
       <p id="hint">外觀示意。拖曳旋轉、滾輪縮放，點部件看說明</p>
     </header>

@@ -27,6 +27,8 @@
 - 環境介紹與使用方式：<https://lushinshang.github.io/equipment-gallery/kangding/guide.html>
 - 裝備分解圖首頁（康定級與其他裝備）：<https://lushinshang.github.io/equipment-gallery/>
 
+以上各頁都有「全部裝備」連結，可回到裝備分解圖首頁。
+
 推送到 `main` 後由 GitHub Actions 自動部署。
 
 **本機版**：

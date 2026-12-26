@@ -25,7 +25,14 @@
       button { font: inherit; color: inherit; cursor: pointer; }
       button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-      #title { position: fixed; top: 20px; left: 24px; max-width: 480px; pointer-events: none; }
+      #title {
+        position: fixed; top: 20px; left: 24px; max-width: 560px; pointer-events: none;
+        display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline;
+      }
+      #title p { grid-column: 1 / -1; }
+      #home { position: relative; pointer-events: auto; font-size: 13px; color: var(--amber); white-space: nowrap; }
+      #home::after { content: ""; position: absolute; inset: -12px -8px; } /* 加大觸控範圍 */
+      #home:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
       #title h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
       #title p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--navy-soft); }
 
@@ -96,6 +103,7 @@
   </head>
   <body>
     <header id="title">
+      <a id="home" href="../">全部裝備</a>
       <h1>康定級飛彈巡防艦 3D 結構分解圖（外觀示意）</h1>
       <p id="hint">拖曳旋轉、滾輪或雙指縮放，點擊部件看說明</p>
     </header>
