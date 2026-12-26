@@ -5,21 +5,17 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: workspace
@@ -28,14 +24,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      # package-lock.json 產自 arm64 容器；x64 runner 要重新解析選用套件（如 @rollup/rollup-linux-x64-gnu）
-      - run: rm -f package-lock.json && npm install --no-audit --no-fund
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      # 依鎖定檔安裝，不執行套件的安裝腳本
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: workspace/dist
+
+  # 只有這個工作有發布權限，且不執行任何套件程式
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
