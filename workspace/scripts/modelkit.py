@@ -62,11 +62,6 @@ def lerp(a, b, t):
     return a + (b - a) * t
 
 
-def smooth(t):
-    t = max(0.0, min(1.0, t))
-    return t * t * (3 - 2 * t)
-
-
 def section(f, half_s, half_z, z=0.0, s=0.0, power=2.0, n=40):
     """機身／車體的橫切面環：power=2 橢圓，越大越方。用於 loft() 與 shell()。"""
     out = []
@@ -103,6 +98,20 @@ class Part:
 
     def __init__(self):
         self.verts, self.faces, self.mats = [], [], []
+        self.axis_of, self.children = None, {}
+
+    def hinge(self, pivot, axis):
+        """這個零件可以繞 pivot 轉動。axis 是轉軸方向，正角度依右手定則。"""
+        self.axis_of = (Vector(pivot), Vector(axis).normalized())
+
+    def child(self, name, pivot, axis):
+        """會動的子件（舵面、艙門）；點選時仍算原零件。回傳 Part，照常加形狀。"""
+        part = self.children[name] = Part()
+        part.hinge(pivot, axis)
+        return part
+
+    def all_verts(self):
+        return self.verts + [v for c in self.children.values() for v in c.verts]
 
     def solid(self, pts, faces, mat, bevel=0.0):
         if bevel:
@@ -303,7 +312,14 @@ class Part:
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         obj.parent = parent
-        obj.location = conv(origin)
+        obj.location = conv(origin) if parent is None else conv(origin - Vector(parent["origin"]))
+        if self.axis_of:  # 網頁座標：X 左、Y 上、Z 前
+            (f, s, z), (af, as_, az) = self.axis_of
+            obj["hinge"], obj["axis"] = [s, z, f], [as_, az, af]
+        obj["origin"] = origin
+        for key, part in self.children.items():
+            part.build(f"{name}__{key}", obj, part.bounds_center())
+        del obj["origin"]
         return obj
 
 
@@ -313,6 +329,10 @@ def mirrored(part):
     out.verts = [Vector((v.x, -v.y, v.z)) for v in part.verts]
     out.faces = [f[::-1] for f in part.faces]
     out.mats = list(part.mats)
+    if part.axis_of:  # 鏡射後同一個角度要做出左右對稱的動作，轉軸的前、上分量要反號
+        (f, s, z), (af, as_, az) = part.axis_of
+        out.hinge((f, -s, z), (-af, as_, -az))
+    out.children = {k: mirrored(c) for k, c in part.children.items()}
     return out
 
 
@@ -330,7 +350,8 @@ def expected_nodes(spec):
 
 
 def bounds(part, offset=(0, 0, 0)):
-    return [(min(v[i] for v in part.verts) + offset[i], max(v[i] for v in part.verts) + offset[i]) for i in range(3)]
+    vs = part.all_verts()
+    return [(min(v[i] for v in vs) + offset[i], max(v[i] for v in vs) + offset[i]) for i in range(3)]
 
 
 def exploded_overlaps(nodes, spec):

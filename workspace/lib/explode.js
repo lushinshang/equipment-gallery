@@ -26,6 +26,7 @@ export function isolateMaterials(parts) {
   }
 }
 
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 const smooth = (t) => t * t * (3 - 2 * t);
 const _v = new THREE.Vector3(), _b = new THREE.Box3();
 
@@ -227,7 +228,7 @@ export class Picker {
   at(clientX, clientY) {
     const r = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera);
-    const hit = this.ray.intersectObjects(this.parts, true).find((h) => h.object.visible && !([].concat(h.object.material)[0].opacity < 0.3) && !this.isCut?.(h));
+    const hit = this.ray.intersectObjects(this.parts, true).find((h) => shown(h.object) && !([].concat(h.object.material)[0].opacity < 0.3) && !this.isCut?.(h));
     let o = hit?.object;
     while (o && !this.parts.includes(o)) o = o.parent;
     return o ?? null;

@@ -35,6 +35,21 @@ export function checkParts(spec, { draft = false } = {}) {
     need(Array.isArray(p.explode) && p.explode.length === 3 && p.explode.every(Number.isFinite), `${at}：explode 要是 [前, 左, 上] 三個數字`);
     need(Number.isInteger(p.stage) && p.stage >= 0, `${at}：stage 要是 0 以上的整數`);
   }
+  need(spec.scene === undefined || spec.scene === 'sky', 'scene 只能是 sky');
+  need(!!spec.scene === !!spec.motions, 'scene 與 motions 要一起填');
+  if (spec.motions) {
+    const { stow = [], actions = [], note } = spec.motions;
+    need(note, 'motions 缺 note（哪些有來源、哪些是示意）');
+    need(actions.length > 0, 'motions.actions 至少一個動作');
+    const ids = new Set();
+    for (const a of actions) {
+      need(/^[a-z][a-z0-9-]*$/.test(a.id ?? '') && !ids.has(a.id) && a.name, `動作 ${a.id ?? '?'}：id（小寫、不重複）與 name 都要填`);
+      ids.add(a.id);
+      need(a.moves?.length || a.flame, `動作 ${a.id}：要有 moves 或 flame`);
+      need(!a.roll || Number.isFinite(a.roll), `動作 ${a.id}：roll 要是角度`);
+    }
+    for (const m of [...stow, ...actions.flatMap((a) => a.moves ?? [])]) need(seen.has(m.part) && Number.isFinite(m.angle), `動作裡的 ${m.part}：零件不存在，或 angle 不是數字`);
+  }
   for (const id of Object.keys(sources)) need(used.has(id), `來源 ${id} 沒有任何零件引用`);
   return errors;
 }

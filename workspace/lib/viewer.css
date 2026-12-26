@@ -17,6 +17,13 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .label b { font-weight: 500; }
 .label.illustrative b { color: var(--muted); }
 .label.focus b { color: var(--accent); font-weight: 700; }
+/* 飛行：按鈕浮在畫面上方，標籤加底色才看得清楚 */
+.actions { position: absolute; inset: 12px 8px auto; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; align-items: center; pointer-events: none; }
+.actions button { pointer-events: auto; }
+.actions button:disabled { opacity: 0.5; cursor: default; }
+.actions small { padding: 1px 6px; font-size: 12px; background: rgb(246 248 248 / 0.8); border-radius: 3px; }
+.sky .label { padding: 0 6px; background: rgb(246 248 248 / 0.82); border-radius: 3px; }
+.sky .leader { stroke: #3c4a54; }
 /* 小畫面：標籤貼在零件旁 */
 .compact .label { padding: 0 5px; font-size: 11px; line-height: 1.6; background: rgb(246 248 248 / 0.88); border: 1px solid var(--line); border-radius: 3px; }
 .compact .label.focus { border-color: var(--accent); background: var(--panel); }
@@ -26,6 +33,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .controls { grid-area: controls; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; padding: 12px 20px; border-top: 1px solid var(--line); }
 .controls label { white-space: nowrap; display: flex; align-items: center; gap: 10px; font-size: 14px; }
 input[type="range"] { width: 170px; accent-color: var(--accent); }
+.controls:where(.has-flight) { gap: 10px 14px; padding: 12px 16px; }
+:where(.has-flight) input[type="range"] { width: 120px; }
 button { font: inherit; font-size: 14px; color: inherit; min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); cursor: pointer; }
 button:hover { border-color: var(--ink); }
 button.primary { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 96px; }
@@ -59,8 +68,10 @@ footer ol { margin: 6px 0; padding-left: 22px; overflow-wrap: anywhere; }
 }
 /* 手機橫屏：第一屏要看得到控制鈕 */
 @media (max-height: 560px) and (orientation: landscape) {
-  .stage { height: calc(100dvh - 150px); min-height: 180px; }
-  .controls { gap: 8px 10px; }
-  .controls label { flex: 1 1 110px; }
+  .stage { height: calc(100dvh - 175px); min-height: 180px; }
+  .actions { justify-content: flex-start; }
+  .controls { gap: 6px; }
+  .controls button { padding: 4px 8px; font-size: 13px; min-width: 0; }
+  .controls label { flex: 1 1 96px; gap: 6px; font-size: 13px; }
   input[type="range"] { min-width: 0; }
 }

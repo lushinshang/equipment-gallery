@@ -57,6 +57,11 @@
       "title": "Wikipedia：F-16V Viper",
       "url": "https://en.wikipedia.org/wiki/Lockheed_Martin_F-16V_Viper",
       "accessed": "2026-12-26"
+    },
+    "f110": {
+      "title": "Wikipedia：General Electric F110",
+      "url": "https://en.wikipedia.org/wiki/General_Electric_F110",
+      "accessed": "2026-12-26"
     }
   },
   "parts": [
@@ -235,7 +240,7 @@
       "name": "主翼與前緣延伸板",
       "text": "裁切三角翼，前方有延伸到機身的邊條。",
       "status": "family",
-      "evidence": "截尖三角翼，前緣後掠 40 度，翼根有前緣延伸板。",
+      "evidence": "截尖三角翼，前緣後掠 40 度，翼根有前緣延伸板。後緣內側有襟副翼，外側後緣固定（Aircraft Information）。",
       "sources": [
         "wiki",
         "struct"
@@ -271,10 +276,11 @@
       "name": "F110-GE-129 渦輪扇發動機",
       "text": "Block 70 使用的單具發動機。外形為示意。",
       "status": "verified",
-      "evidence": "Block 70 使用 GE F110-GE-129；Block 72 才用 F100。",
+      "evidence": "Block 70 使用 GE F110-GE-129；Block 72 才用 F100。F110 是有後燃器的渦輪扇發動機（Wikipedia）。",
       "sources": [
         "f16net",
-        "aviationist"
+        "aviationist",
+        "f110"
       ],
       "explode": [
         -7.0,
@@ -417,5 +423,83 @@
       ],
       "stage": 0
     }
-  ]
+  ],
+  "scene": "sky",
+  "motions": {
+    "note": "飛行動作為示意：主起落架向前收、前起落架向後收、減速板上下對開（最大 60 度）、襟副翼位置，依 Aircraft Information 對 F-16 系列的說明；滾轉時各舵面的偏轉角度與搭配、動畫速度、火焰外觀為示意。",
+    "stow": [
+      {
+        "part": "MainGear",
+        "angle": -90,
+        "shift": [
+          0,
+          -0.7,
+          0.7
+        ]
+      },
+      {
+        "part": "NoseGear",
+        "angle": 90,
+        "shift": [
+          0,
+          0,
+          0.55
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "roll",
+        "name": "滾轉",
+        "roll": 40,
+        "moves": [
+          {
+            "part": "Wing",
+            "child": "Flaperon",
+            "angle": -20,
+            "opposite": true
+          },
+          {
+            "part": "HTail",
+            "angle": -6,
+            "opposite": true
+          },
+          {
+            "part": "VTail",
+            "child": "Rudder",
+            "angle": 8
+          }
+        ]
+      },
+      {
+        "id": "brake",
+        "name": "減速板",
+        "moves": [
+          {
+            "part": "Airbrake",
+            "child": "Upper",
+            "angle": 30
+          },
+          {
+            "part": "Airbrake",
+            "child": "Lower",
+            "angle": -30
+          }
+        ]
+      },
+      {
+        "id": "burner",
+        "name": "後燃器",
+        "flame": {
+          "at": [
+            -14.55,
+            0,
+            1.95
+          ],
+          "radius": 0.4,
+          "length": 4.2
+        }
+      }
+    ]
+  }
 }

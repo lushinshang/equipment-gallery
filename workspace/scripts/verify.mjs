@@ -115,7 +115,7 @@ async function setRange(page, id, value) {
 }
 const wide = (page) => page.evaluate(() => (document.documentElement.scrollWidth > innerWidth ? [`頁面寬 ${document.documentElement.scrollWidth} > ${innerWidth}`] : []));
 async function contrast(page) { // 模型區塊不可是單一顏色
-  const png = await page.locator('.stage').screenshot();
+  const png = await page.locator('.stage').screenshot({ style: '.labels, .actions { visibility: hidden }' }); // 標籤文字不算
   return page.evaluate(async (b64) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
     const c = new OffscreenCanvas(160, 90).getContext('2d');
@@ -142,6 +142,7 @@ async function run(name, options, desktop) {
   await page.screenshot({ path: `${shots}/${name}_0.png` });
   add('畫面有內容', await contrast(page));
   add('沒有水平捲動', await wide(page));
+  if (!spec.motions && await page.locator('#fly').count()) add('沒有設定動作，就不該有飛行鈕', ['出現了飛行鈕']);
   // 從預設、對側、後方、下方看；任一方向看得到就算
   const unseen = new Set(spec.parts.filter((p) => !p.inner).map((p) => p.id));
   for (const flip of [[1, 1, 1], [-1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1]]) {
@@ -314,12 +315,144 @@ async function runMotion() {
   return [['動態：拖曳後立刻重設，鏡頭回到原位', reset], ['動態：轉過視角再拆開，零件都在畫面內', outside], ['動態：沒有錯誤訊息', errors]];
 }
 
+// 飛行：減少動態時直接切到結果，適合逐項量測
+const pose = () => window.__viewer.nodes.flatMap((n) => { const out = []; n.traverse((o) => out.push([o.name, ...o.position.toArray(), ...o.quaternion.toArray(), +o.visible].map((v) => (typeof v === 'number' ? v.toFixed(5) : v)).join())); return out; });
+const bodyTilt = () => 2 * Math.acos(Math.min(1, Math.abs(window.__viewer.root.quaternion.w))) * 180 / Math.PI;
+async function skyColour(page) { // 畫面左下角的平均色，與雲的變化
+  const png = await page.locator('.stage').screenshot();
+  return page.evaluate(async (b64) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    c.drawImage(img, 0, 0);
+    const d = c.getImageData(0, img.height - 90, 200, 80).data;
+    const sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+    return { rgb: sum.map((v) => v / (d.length / 4)), pixels: Array.from(d.filter((_, i) => i % 16 === 0)) };
+  }, png.toString('base64'));
+}
+async function runFlight(name, options) {
+  const { page, errors, context } = await open(name, `${base}/items/${slug}/index.html`, options);
+  const out = [], add = (label, problems) => out.push([`${name}：${label}`, problems]);
+  const { stow = [], actions } = spec.motions;
+  const fly = [], act = [], ex = [], back = [];
+  const tap = async (selector) => { await page.locator(selector).click({ timeout: 5000 }); await settle(page); };
+  try {
+    await settle(page);
+    const parked = await page.evaluate(pose), ground = (await skyColour(page)).rgb;
+    if (await page.locator('.actions').isVisible()) fly.push('停放時就出現動作鈕');
+    await tap('#fly');
+    const { rgb: sky, pixels } = await skyColour(page);
+    await page.waitForTimeout(1000);
+    const later = (await skyColour(page)).pixels;
+    if (pixels.some((v, i) => Math.abs(v - later[i]) > 2)) fly.push('減少動態時雲還在動');
+    if (sky[2] - sky[0] < 25 || Math.abs(ground[2] - ground[0]) > 20) fly.push(`背景沒有從灰底變成天空（${ground.map(Math.round)} → ${sky.map(Math.round)}）`);
+    fly.push(...(await page.evaluate((ids) => window.__viewer.nodes.filter((n) => ids.includes(n.userData.part) && n.visible).map((n) => `${n.name} 沒有收起`), stow.map((m) => m.part))));
+    await page.screenshot({ path: `${shots}/${name}_sky.png` });
+    fly.push(...(await wide(page)));
+    const box = await page.locator('.stage').boundingBox();
+    for (const b of await page.locator('.actions button').all()) { const r = await b.boundingBox(); if (r.x < box.x || r.x + r.width > box.x + box.width) fly.push('動作鈕超出畫面'); }
+    const cruise = await page.evaluate(pose);
+    for (const a of actions) {
+      const moved = async () => (await page.evaluate(pose)).some((p, i) => p !== cruise[i]);
+      const flame = () => page.evaluate((id) => !!window.__viewer.flight.actions.find((x) => x.def.id === id).flame?.visible, a.id);
+      await tap(`[data-action="${a.id}"]`);
+      if (a.moves && !await moved()) act.push(`${a.name}：零件沒有動`);
+      if (a.flame && !await flame()) act.push(`${a.name}：沒有火焰`);
+      if (a.roll && await page.evaluate(bodyTilt) < Math.abs(a.roll) * 0.3) act.push(`${a.name}：機身沒有傾斜`);
+      for (const m of a.moves ?? []) {
+        const signs = await page.evaluate(([part, child]) => window.__viewer.nodes.filter((n) => n.userData.part === part).map((n) => { const o = child ? n.getObjectByName(`${n.name}__${child}`) : n; return Math.sign(o.quaternion.x * o.userData.axis[0] + o.quaternion.y * o.userData.axis[1] + o.quaternion.z * o.userData.axis[2]); }), [m.part, m.child]);
+        if (signs.length === 2 && (signs[0] === signs[1]) === !!m.opposite) act.push(`${a.name}：${m.part} ${m.child ?? ''} 左右方向不對`);
+      }
+      await page.screenshot({ path: `${shots}/${name}_${a.id}.png` });
+      await tap(`[data-action="${a.id}"]`);
+      if (await moved() || await flame() || await page.evaluate(bodyTilt) > 0.5) act.push(`${a.name}：再按一次沒有恢復`);
+    }
+    for (const a of actions) await tap(`[data-action="${a.id}"]`);
+    await tap('#toggle');
+    ex.push(...await page.evaluate(measureOverlap));
+    if (await page.evaluate(bodyTilt) > 0.01) ex.push('拆開時機身還是斜的');
+    const points = await page.evaluate(findClickPoints);
+    ex.push(...spec.parts.filter((p) => !points[p.id]).map((p) => `${p.name} 點不到`));
+    await page.screenshot({ path: `${shots}/${name}_sky_100.png` });
+    await tap('#toggle');
+    if ((await page.evaluate(pose)).some((p, i) => p !== cruise[i])) back.push('收回後沒有回到飛行姿勢');
+    await tap('#fly');
+    if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) back.push('停放後零件沒有回到原位');
+    if ((await skyColour(page)).rgb.some((v, i) => Math.abs(v - ground[i]) > 3)) back.push('停放後背景沒有還原');
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  add('飛行時有天空、起落架收起、動作鈕在畫面內', fly);
+  add('每個動作可以開、可以恢復，左右方向正確', act);
+  add('飛行中拆開：先回正，零件不重疊、都點得到', ex);
+  add('收回與停放後完全還原', back);
+  add('飛行過程沒有錯誤訊息', errors);
+  await context.close();
+  return out;
+}
+// 一般動態：雲會動、滾轉會自己回正、動作途中拆開也會先回正
+async function runFlightMotion() {
+  const { page, errors, context } = await open('飛行動態', `${base}/items/${slug}/index.html`, { viewport: { width: 640, height: 600 }, reducedMotion: 'no-preference' });
+  const bad = [];
+  const until = (fn, arg, what) => page.waitForFunction(fn, arg, { timeout: 25000, polling: 100 }).catch(() => bad.push(what));
+  try {
+    await settle(page);
+    const parked = await page.evaluate(pose);
+    await page.locator('#fly').click();
+    await until(() => window.__viewer.flight.fly === 1, null, '起落架沒有收完');
+    const a = (await skyColour(page)).pixels;
+    await page.waitForTimeout(1200);
+    const b = (await skyColour(page)).pixels;
+    if (a.filter((v, i) => Math.abs(v - b[i]) > 4).length < a.length * 0.03) bad.push('雲沒有動');
+    const roll = spec.motions.actions.find((x) => x.roll);
+    if (roll) {
+      await page.locator(`[data-action="${roll.id}"]`).click();
+      await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v > 0.15, null, '滾轉沒有開始');
+      await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v === 0, null, '滾轉沒有自己結束');
+      if (await page.evaluate(bodyTilt) > 3) bad.push('滾轉後沒有回正');
+      await page.locator(`[data-action="${roll.id}"]`).click();
+      await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v > 0.15, null, '第二次滾轉沒有開始');
+      // 滾到一半停放，還沒回正就再飛再滾：每一幀的傾斜變化都要小
+      const jump = await page.evaluate(async (id) => {
+        const V = window.__viewer, tilt = () => 2 * Math.atan2(V.root.quaternion.z, V.root.quaternion.w) * 180 / Math.PI, next = () => new Promise(requestAnimationFrame);
+        const press = (s) => document.querySelector(s).click();
+        while (Math.abs(tilt()) < 15) await next();
+        press('#fly');
+        for (let i = 0; i < 6; i++) await next();
+        press('#fly');
+        press(`[data-action="${id}"]`);
+        let last = tilt(), max = 0;
+        for (let i = 0; i < 40; i++) { await next(); max = Math.max(max, Math.abs(tilt() - last)); last = tilt(); }
+        return max;
+      }, roll.id);
+      if (jump > 6) bad.push(`滾轉中途重來，機身一幀跳了 ${jump.toFixed(0)} 度`);
+      await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v > 0.15, null, '第三次滾轉沒有開始');
+    }
+    await page.locator('#toggle').click();
+    const opening = await page.waitForFunction(() => window.__viewer.explode > 0 && { home: window.__viewer.flight.isHome }, null, { timeout: 25000 }).then((h) => h.jsonValue()).catch(() => null);
+    if (!opening?.home) bad.push('還沒回正、起落架還沒放下就開始拆');
+    await until(() => window.__viewer.explode === 1, null, '動作途中按拆開，沒有拆開');
+    if (await page.evaluate(bodyTilt) > 0.01) bad.push('拆開時機身還是斜的');
+    bad.push(...await page.evaluate(measureOverlap));
+    await page.locator('#toggle').click();
+    await until(() => window.__viewer.explode === 0, null, '沒有收回');
+    await page.locator('#fly').click();
+    await until(() => window.__viewer.settled, null, '停放後沒有靜止');
+    if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) bad.push('停放後零件沒有回到原位');
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  await context.close();
+  return [['飛行動態：雲會動、滾轉自動回正、途中可拆開、停放後還原', [...bad, ...errors]]];
+}
+
 async function runLandscape() {
   const { page, errors, context } = await open('手機橫屏', `${base}/items/${slug}/index.html`, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   try {
     await settle(page);
-    const box = await page.locator('#toggle').boundingBox();
-    if (box.y + box.height > 390) errors.push('第一屏看不到「全部拆開」');
+    for (const control of await page.locator('.controls button, .controls input').all()) {
+      const box = await control.boundingBox();
+      if (!box || box.y + box.height > 390) {
+        const name = await control.evaluate((el) => el.textContent.trim() || el.id);
+        errors.push(`第一屏看不到「${name}」`);
+      }
+    }
     if (await page.evaluate(measureLabels).then((m) => m.count)) errors.push('不該顯示引線標籤');
     errors.push(...(await wide(page)));
     await page.screenshot({ path: `${shots}/landscape_0.png` });
@@ -348,14 +481,26 @@ async function runHome() {
   return [['首頁：列出這件裝備，連結可用', errors]];
 }
 
-const groups = await Promise.all([
-  run('desktop', { viewport: { width: 1280, height: 720 } }, true),
-  run('phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, false),
-  runMotion(),
-  runLandscape(),
-  runLicense(),
-  runHome(),
-]);
+const phone = { hasTouch: true, isMobile: true };
+const jobs = {
+  desktop: () => run('desktop', { viewport: { width: 1280, height: 720 } }, true),
+  phone: () => run('phone', { viewport: { width: 390, height: 844 }, ...phone }, false),
+  motion: runMotion,
+  landscape: runLandscape,
+  license: runLicense,
+  home: runHome,
+  ...(spec.motions ? {
+    flight: () => runFlight('飛行', { viewport: { width: 1280, height: 720 } }),
+    'flight-phone': () => runFlight('飛行手機', { viewport: { width: 390, height: 844 }, ...phone }),
+    'flight-landscape': () => runFlight('飛行橫屏', { viewport: { width: 844, height: 390 }, ...phone }),
+    'flight-motion': runFlightMotion,
+  } : {}),
+};
+// 軟體繪圖很吃 CPU，同時最多跑 4 組。VERIFY_ONLY 只給 selftest 用：壞樣本只跑會抓到它的那一組
+const only = process.env.VERIFY_ONLY?.split(',');
+const names = Object.keys(jobs).filter((n) => !only || only.includes(n)), groups = [];
+const order = Object.keys(jobs), waiting = [...names].sort((a, b) => b.startsWith('flight') - a.startsWith('flight'));
+await Promise.all(Array.from({ length: 4 }, async () => { while (waiting.length) { const n = waiting.shift(); groups[order.indexOf(n)] = await jobs[n]().catch((e) => [[`${n}：檢查中斷`, [e.message.split('\n')[0]]]]); } }));
 for (const [name, problems] of groups.flat()) check(name, problems);
 await browser.close();
 server.close();

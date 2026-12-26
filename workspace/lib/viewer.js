@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Exploder, Labels, Picker, Section, Tint, Xray, isolateMaterials } from './explode.js';
+import { Flight } from './flight.js';
 import './viewer.css';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,20 +33,23 @@ export async function start(spec, modelUrl) {
   const xrayBtn = el('button', { type: 'button', id: 'xray', textContent: '透視外殼', ariaPressed: 'false' });
   const labelsBtn = el('button', { type: 'button', id: 'labels' });
   const resetBtn = el('button', { type: 'button', id: 'reset', textContent: '重設視角' });
+  const flyBtn = el('button', { type: 'button', id: 'fly', textContent: '飛行' });
+  const actionBar = el('div', { className: 'actions', hidden: true });
   const hasShell = spec.parts.some((p) => p.shell);
   const card = el('section', { className: 'card', id: 'card', ariaLive: 'polite' });
   const list = el('ul', { className: 'parts' });
-  const controlsBar = el('div', { className: 'controls' },
-    toggle,
+  const controlsBar = el('div', { className: spec.motions ? 'controls has-flight' : 'controls' },
+    toggle, ...(spec.motions ? [flyBtn] : []),
     el('label', { htmlFor: 'explode' }, '分解', slider),
     ...(hasShell ? [el('label', { htmlFor: 'cut' }, '剖面', cut), xrayBtn] : []),
     labelsBtn, resetBtn);
-  const stage = el('div', { className: 'stage' }, canvas, labelLayer, loading);
+  const stage = el('div', { className: 'stage' }, canvas, labelLayer, actionBar, loading);
   document.body.append(
     el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary })),
     el('main', {}, stage, controlsBar, el('aside', {}, card, el('h2', { textContent: '零件' }), list)),
     el('footer', {},
       el('p', { textContent: '依公開資料製作的外觀示意模型，不可作為製造、維修或操作依據。' }),
+      ...(spec.motions ? [el('p', { textContent: spec.motions.note })] : []),
       el('details', {}, el('summary', { textContent: `資料來源（${Object.keys(spec.sources).length}）` }),
         el('ol', {}, ...Object.values(spec.sources).map((s) => el('li', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', textContent: s.title }), `（查閱 ${s.accessed}）`)))),
       el('p', {}, el('a', { href: '../../licenses.txt', textContent: '第三方程式授權' }))));
@@ -96,6 +100,9 @@ export async function start(spec, modelUrl) {
   key.position.copy(home.getCenter(new THREE.Vector3())).add(new THREE.Vector3(0.6, 1, 0.5).multiplyScalar(span));
   fill.position.set(-span, span * 0.2, -span);
 
+  const flight = spec.motions ? new Flight({ root, spec, centre: home.getCenter(new THREE.Vector3()), span, reduced: REDUCED }) : null;
+  if (flight) scene.add(flight.sky);
+
   // 剖面沿左右方向切開外殼
   const section = new Section(root, [-1, 0, 0]);
   const tint = new Tint(nodes);
@@ -140,11 +147,13 @@ export async function start(spec, modelUrl) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     syncLabels();
+    flight?.neutral();
     fits = Array.from({ length: STEPS + 1 }, (_, i) => fitAt(i / STEPS));
     orbit.minDistance = span * 0.15;
     orbit.maxDistance = Math.max(...fits.map((f) => f.dist)) * 2.5;
     exploder.set(explode);
     frameCamera();
+    if (explode === 0) flight?.pose();
     dirty = true;
   }
   function frameCamera() {
@@ -244,8 +253,8 @@ export async function start(spec, modelUrl) {
 
   // ---------------------------------------------------------------- 操作
   const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
-  slider.addEventListener('input', () => { target = explode = +slider.value; apply(); syncToggle(); });
-  toggle.addEventListener('click', () => { target = target > 0.5 ? 0 : 1; syncToggle(); if (REDUCED) { explode = target; apply(); } dirty = true; });
+  slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) flight?.snap(true); apply(); syncToggle(); });
+  toggle.addEventListener('click', () => { target = target > 0.5 ? 0 : 1; syncToggle(); if (REDUCED) { flight?.snap(target > 0); explode = target; apply(); } dirty = true; });
   cut.addEventListener('input', () => {
     const v = +cut.value;
     section.set(v === 0 ? null : THREE.MathUtils.lerp(home.max.x, home.min.x, v));
@@ -266,26 +275,68 @@ export async function start(spec, modelUrl) {
   orbit.addEventListener('change', () => { dirty = true; });
   function apply() {
     slider.value = explode;
+    flight?.neutral();
+    moved = !!flight;
     exploder.set(explode);
     frameCamera();
     dirty = true;
   }
 
+  const held = () => target > 0 || explode > 0; // 拆解中：動作要停、起落架要放下
+  function syncFlight() {
+    flyBtn.textContent = flight.flying ? '停放' : '飛行';
+    stage.classList.toggle('sky', flight.flying);
+    actionBar.hidden = !flight.flying;
+    for (const a of flight.actions) {
+      a.button.disabled = held();
+      a.button.setAttribute('aria-pressed', String(a.on));
+    }
+  }
+  if (flight) {
+    for (const a of flight.actions) {
+      a.button = el('button', { type: 'button', textContent: a.def.name, onclick: () => { flight.press(a); moved = true; } });
+      a.button.dataset.action = a.def.id;
+      actionBar.append(a.button);
+    }
+    actionBar.append(el('small', { textContent: '動作為示意' }));
+    flyBtn.addEventListener('click', () => { flight.setFlying(!flight.flying); moved = true; });
+  }
+  let moved = false, lastFlightState = '';
+  function stepFlight(dt) {
+    const h = held(), before = flight.idle(h);
+    if (before && !moved && (REDUCED || !flight.flying)) return;
+    flight.step(dt, h);
+    if (explode === 0) flight.pose();
+    flight.sky.material.uniforms.time.value = flight.time;
+    const state = [flight.flying, h, ...flight.actions.map((a) => a.on)].join(',');
+    if (state !== lastFlightState) {
+      syncFlight();
+      lastFlightState = state;
+    }
+    // 零件相對機身有動才重算引線位置；巡航時只重畫
+    if (moved || !before) dirty = true; else cruise = true;
+    moved = false;
+  }
+
+  let cruise = false;
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (explode !== target) {
+    if (flight) stepFlight(dt);
+    if (explode !== target && (!flight || explode > 0 || flight.isHome)) {
       const step = dt / 1.8;
       explode = Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
       apply();
     }
     orbit.update();
-    if (dirty) {
-      dirty = false;
+    if (dirty || cruise) {
+      const anchors = dirty;
+      dirty = cruise = false;
       root.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
-      if (!labelLayer.hidden) placeAnchors();
+      flight?.sky.position.copy(camera.position);
+      if (!labelLayer.hidden && anchors) placeAnchors();
       renderer.render(scene, camera);
       if (!labelLayer.hidden) labels.update();
     }
@@ -305,7 +356,7 @@ export async function start(spec, modelUrl) {
     camera.updateMatrixWorld(true);
     dirty = true;
   };
-  window.__viewer = { THREE, lookFrom, nodes, parts, picker, camera, canvas, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !dirty; } };
+  window.__viewer = { THREE, lookFrom, flight, root, nodes, parts, picker, camera, canvas, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !dirty && !moved && (!flight || flight.idle(held())); } };
 }
 
 export function fail(error) {

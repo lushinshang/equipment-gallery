@@ -66,19 +66,34 @@ def body(f, **kw):
     return ring(f, *station(f), **kw)
 
 
-def spread(part, stations, mat, chordwise=12):
-    """多站位翼面。stations = (s, 前緣 f, 後緣 f, 最大厚度 m, z)。"""
+def panel(part, stations, mat, x0=0.0, x1=1.0, vertical=False, chordwise=12):
+    """多站位翼面。stations = (展向位置, 前緣 f, 後緣 f, 最大厚度 m, 另一軸位置)。
+
+    x0、x1 只取弦長的一段，用來把舵面從翼面切開；可以是固定值或隨展向位置變的函式。
+    vertical：展向朝上（垂直尾翼）。
+    """
     rings = []
-    for s, lead, trail, thick, z in stations:
+    for span, lead, trail, thick, off in stations:
+        a, b = (x(span) if callable(x) else x for x in (x0, x1))
         top, low = [], []
         for i in range(chordwise + 1):
-            x = (1 - math.cos(math.pi * i / chordwise)) / 2
+            x = a + (b - a) * (1 - math.cos(math.pi * i / chordwise)) / 2
             y = 5 * thick * (0.2969 * math.sqrt(x) - 0.126 * x - 0.3516 * x ** 2 + 0.2843 * x ** 3 - 0.1015 * x ** 4) + 0.006
             f = lead + (trail - lead) * x
-            top.append(Vector((f, s, z + y)))
-            low.append(Vector((f, s, z - y)))
-        rings.append(top + low[::-1][1:-1])
+            for side, sgn in ((top, 1), (low, -1)):
+                side.append(Vector((f, off + sgn * y, span) if vertical else (f, span, off + sgn * y)))
+        rings.append(top + low[::-1])
     part.loft(rings, mat)
+
+
+def between(stations, lo, hi):
+    """取 lo 到 hi 之間的站位，兩端內插。"""
+    def at(v):
+        for a, b in zip(stations, stations[1:]):
+            if a[0] <= v <= b[0]:
+                return tuple(lerp(p, q, (v - a[0]) / (b[0] - a[0])) for p, q in zip(a, b))
+        raise ValueError(v)
+    return [at(lo)] + [s for s in stations if lo < s[0] < hi] + [at(hi)]
 
 
 def blade(part, pts, thick, mat, axis=(0, 1, 0)):
@@ -100,11 +115,11 @@ def radome():
 
 def radar():
     p = Part()
-    p.cyl((-1.78, 0, 2.11), (-1.86, 0, 2.11), 0.29, "DarkMetal", n=32)
+    p.cyl((-1.78, 0, 2.11), (-1.86, 0, 2.11), 0.235, "DarkMetal", n=32)
     for i in range(-4, 5):
         for j in range(-4, 5):
             if i * i + j * j <= 18:
-                p.box((-1.77, i * 0.055, 2.11 + j * 0.055), (0.012, 0.03, 0.03), "Steel", bevel=0)
+                p.box((-1.77, i * 0.045, 2.11 + j * 0.045), (0.012, 0.025, 0.025), "Steel", bevel=0)
     p.box((-2.02, 0, 2.11), (0.34, 0.38, 0.34), "Olive", bevel=0)
     p.box((-2.36, 0, 2.11), (0.34, 0.30, 0.28), "DarkMetal", bevel=0)
     for k in range(5):
@@ -260,18 +275,44 @@ def cft():
     return p
 
 
+WING = [(0.45, -3.8, -10.75, 0.05, 2.08), (0.66, -4.15, -10.75, 0.20, 2.07), (0.80, -4.48, -10.75, 0.30, 2.05),
+        (0.95, -4.95, -10.74, 0.30, 2.04), (1.25, -5.86, -10.72, 0.25, WING_Z), (1.42, -7.1, -10.7, 0.20, WING_Z),
+        (3.0, -8.22, -10.68, 0.12, WING_Z), (HALF_SPAN, -9.5, -10.67, 0.055, WING_Z)]
+FLAPERON = (1.5, 3.1)  # 襟副翼的內、外端；外側後緣是固定的
+
+
+def flaperon_f(s):
+    return lerp(-10.12, -10.42, (s - 1.5) / 3.16)
+
+
 def wing():
     p = Part()
-    spread(p, [(0.45, -3.8, -10.75, 0.05, 2.08), (0.66, -4.15, -10.75, 0.20, 2.07), (0.80, -4.48, -10.75, 0.30, 2.05),
-               (0.95, -4.95, -10.74, 0.30, 2.04), (1.25, -5.86, -10.72, 0.25, WING_Z), (1.42, -7.1, -10.7, 0.20, WING_Z),
-               (3.0, -8.22, -10.68, 0.12, WING_Z), (HALF_SPAN, -9.5, -10.67, 0.055, WING_Z)], "Paint")
+    lo, hi = FLAPERON
+
+    def cut(gap):
+        def x(s):
+            _, lead, trail, _, _ = between(WING, s, HALF_SPAN)[0] if s < HALF_SPAN else WING[-1]
+            return (lead - flaperon_f(s) - gap) / (lead - trail)
+        return x
+    panel(p, between(WING, 0.45, lo), "Paint")
+    panel(p, between(WING, lo, hi), "Paint", x1=cut(-0.012))
+    panel(p, between(WING, hi, HALF_SPAN), "Paint")
+    # 固定翼面內的薄片遮住轉軸與兩端切縫。
+    def backing(start, end, x1):
+        thin = [(s, lead, trail, thick * 0.35, z) for s, lead, trail, thick, z in between(WING, start, end)]
+        panel(p, thin, "PaintDark", x0=cut(-0.02), x1=x1)
+    backing(lo + 0.012, hi - 0.012, cut(0.02))
+    backing(lo, lo + 0.012, 1.0)
+    backing(hi - 0.012, hi, 1.0)
+    a, b = (flaperon_f(lo), lo, WING_Z), (flaperon_f(hi), hi, WING_Z)
+    flap = p.child("Flaperon", a, Vector(b) - Vector(a))
+    panel(flap, between(WING, lo + 0.012, hi - 0.012), "Paint", x0=cut(0.012))
 
     def top(s):  # 翼面上緣高度（貼分界線用）
         return WING_Z + 0.5 * (0.20 if s < 1.5 else lerp(0.19, 0.055, (s - 1.46) / 3.26))
-    for a, b in (((1.5, -7.55), (4.66, -9.83)), ((1.5, -10.12), (4.66, -10.42))):  # 前緣襟翼、襟副翼分界
-        p.wire([(lerp(a[1], b[1], t), lerp(a[0], b[0], t), top(lerp(a[0], b[0], t)) - 0.012) for t in (0, .25, .5, .75, 1)],
-               0.018, "PaintDark")
-    p.wire([(-10.15, 3.1, top(3.1) - 0.02), (-10.72, 3.1, WING_Z)], 0.016, "PaintDark")
+    a, b = (1.5, -7.55), (4.66, -9.83)  # 前緣襟翼分界
+    p.wire([(lerp(a[1], b[1], t), lerp(a[0], b[0], t), top(lerp(a[0], b[0], t)) - 0.012) for t in (0, .25, .5, .75, 1)],
+           0.018, "PaintDark")
     return p
 
 
@@ -301,9 +342,16 @@ def vtail():
             ((-10.9, 0.05, 0.06, 2.70), (-11.6, 0.14, 0.20, 2.80), (-13.0, 0.16, 0.27, 2.82), (-13.9, 0.11, 0.21, 2.86))],
            "Paint")
     blade(p, [(-9.3, 0, 2.70), (-11.75, 0, 3.17), (-11.75, 0, 2.75)], 0.07, "Paint")
-    p.foil(((-11.6, 0, 3.02), 2.2, 0.05), ((-13.73, 0, TAIL_Z), 1.30, 0.04), "PaintUpper", up=(0, 1, 0))
-    for side in (-1, 1):  # 方向舵分界
-        p.wire([(-13.25, side * 0.062, 3.08), (-14.55, side * 0.03, 4.9)], 0.012, "PaintDark")
+    fin = [(3.02, -11.6, -13.8, 0.11, 0), (TAIL_Z, -13.73, TAIL_F, 0.052, 0)]
+    lo, hi, x = 3.1, 4.9, 0.76  # 方向舵的下、上端與轉軸在弦長的位置
+    panel(p, between(fin, 3.02, lo), "PaintUpper", vertical=True)
+    panel(p, between(fin, lo, hi), "PaintUpper", x1=x - 0.006, vertical=True)
+    panel(p, between(fin, hi, TAIL_Z), "PaintUpper", vertical=True)
+    thin = [(z, lead, trail, thick * 0.35, off) for z, lead, trail, thick, off in between(fin, lo, hi)]
+    panel(p, thin, "PaintDark", x0=x - 0.02, x1=x + 0.02, vertical=True)
+    a, b = ((lerp(s[1], s[2], x), 0, s[0]) for s in between(fin, lo, hi))
+    rudder = p.child("Rudder", a, Vector(b) - Vector(a))
+    panel(rudder, between(fin, lo + 0.012, hi - 0.012), "PaintUpper", x0=x + 0.006, vertical=True)
     p.box((-13.8, 0, 2.95), (0.4, 0.12, 0.16), "PaintDark")
     return p
 
@@ -311,16 +359,17 @@ def vtail():
 def htail():
     p = Part()
     z0, z1 = 1.96, 1.62
-    spread(p, [(1.14, -11.85, -14.2, 0.11, z0), (2.0, -12.53, -14.2, 0.08, (z0 + z1) / 2),
+    p.hinge((-13.2, 1.14, z0), (0, 1, 0))
+    panel(p, [(1.14, -11.85, -14.2, 0.11, z0), (2.0, -12.53, -14.2, 0.08, (z0 + z1) / 2),
                (2.80, -13.17, -14.0, 0.04, z1)], "PaintUpper")
     return p
 
 
 def airbrake():
     p = Part()
-    for z, tilt in ((2.02, 0.0), (1.90, 0.0)):
-        blade(p, [(-13.4, 0.58, z), (-13.4, 1.11, z), (-14.1, 1.08, z + tilt), (-14.1, 0.62, z + tilt)], 0.07,
-              "PaintDark", (0, 0, 1))
+    for name, z in (("Upper", 2.02), ("Lower", 1.90)):
+        blade(p.child(name, (-13.4, 0.58, z), (0, 1, 0)),
+              [(-13.4, 0.58, z), (-13.4, 1.11, z), (-14.1, 1.08, z), (-14.1, 0.62, z)], 0.07, "PaintDark", (0, 0, 1))
     p.cyl((-13.4, 0.6, 1.96), (-13.4, 1.1, 1.96), 0.04, "DarkMetal")
     return p
 
@@ -343,6 +392,7 @@ def wheel(p, center, r, width):
 
 def nose_gear():
     p = Part()
+    p.hinge((-5.85, 0, 1.12), (0, 1, 0))
     wheel(p, (-6.0, 0, 0.23), 0.23, 0.15)
     p.cyl((-5.93, 0, 0.6), (-5.85, 0, 1.12), 0.06, "White")
     for side in (-1, 1):
@@ -355,6 +405,7 @@ def nose_gear():
 
 def main_gear():
     p = Part()
+    p.hinge((-9.2, 0.62, 1.3), (0, 1, 0))
     wheel(p, (-9.4, 1.18, 0.36), 0.36, 0.22)
     p.wire([(-9.4, 1.02, 0.36), (-9.33, 0.92, 0.62), (-9.2, 0.62, 1.3)], 0.065, "White")
     p.wire([(-9.34, 0.92, 0.62), (-8.7, 0.55, 1.25)], 0.035, "Steel")
