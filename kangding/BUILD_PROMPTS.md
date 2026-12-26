@@ -83,7 +83,9 @@ flowchart TD
 環境（docker-3d-lab/）：
 - 基底 node:22-trixie-slim，apt 裝 blender、python3-numpy。不要用 bookworm，它的 Blender 只有 3.4.1。
 - workspace/package.json（"type": "module"）放 three、vite、playwright。
-  先用同一個基底映像跑一次 npm install 產生 package-lock.json，Dockerfile 再用 npm ci，然後裝 Playwright Chromium。
+  在沒有 node_modules 的資料夾，用同一個基底映像跑 npm install --package-lock-only --ignore-scripts 產生 package-lock.json，
+  這樣才會含各平台的套件。檔案裡要找得到 @rollup/rollup-linux-x64-gnu，否則 GitHub 上會建置失敗；之後加套件也要再檢查。
+  Dockerfile 再用 npm ci，然後裝 Playwright Chromium。
 - npm scripts：
   dev = vite --host 0.0.0.0 --port 5173
   build = vite build
@@ -106,8 +108,8 @@ flowchart TD
 上線：
 - git init；.gitignore 排除 *.mp4、node_modules、dist、before、*.log。
 - .github/workflows/pages.yml：push main 時在 ubuntu runner 上
-  rm -f package-lock.json && npm install，再 npx vite build --base=./，然後部署到 Pages。
-  刪 lockfile 是因為它產自 arm64 容器，x64 runner 會缺 rollup 的選用套件。
+  npm ci --ignore-scripts，再 npx vite build --base=./，然後部署到 Pages。不要刪 package-lock.json，否則每次裝到的版本可能不同。
+  建置與部署分成兩個 job：建置只給 contents: read，部署才給 pages: write 與 id-token: write。
 
 我確認 commit 與 push 後，用 curl 檢查線上頁面與 test.glb 都是 200。
 ```
