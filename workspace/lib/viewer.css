@@ -20,7 +20,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 /* 飛行：按鈕浮在畫面上方，標籤加底色才看得清楚 */
 .actions { position: absolute; inset: 12px 8px auto; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; align-items: center; pointer-events: none; }
 .actions button { pointer-events: auto; }
-.actions button:disabled { opacity: 0.5; cursor: default; }
+.playing .labels, .playing .actions button { display: none; }
+.actions button:disabled, #labels:disabled { opacity: 0.5; cursor: default; }
 .actions small { padding: 1px 6px; font-size: 12px; background: rgb(246 248 248 / 0.8); border-radius: 3px; }
 .sky .label { padding: 0 6px; background: rgb(246 248 248 / 0.82); border-radius: 3px; }
 .sky .leader { stroke: #3c4a54; }

@@ -38,7 +38,7 @@ export function checkParts(spec, { draft = false } = {}) {
   need(spec.scene === undefined || spec.scene === 'sky', 'scene 只能是 sky');
   need(!!spec.scene === !!spec.motions, 'scene 與 motions 要一起填');
   if (spec.motions) {
-    const { stow = [], actions = [], note } = spec.motions;
+    const { stow = [], actions = [], note, runway } = spec.motions;
     need(note, 'motions 缺 note（哪些有來源、哪些是示意）');
     need(actions.length > 0, 'motions.actions 至少一個動作');
     const ids = new Set();
@@ -49,6 +49,20 @@ export function checkParts(spec, { draft = false } = {}) {
       need(!a.roll || Number.isFinite(a.roll), `動作 ${a.id}：roll 要是角度`);
     }
     for (const m of [...stow, ...actions.flatMap((a) => a.moves ?? [])]) need(seen.has(m.part) && Number.isFinite(m.angle), `動作裡的 ${m.part}：零件不存在，或 angle 不是數字`);
+    if (runway !== undefined) {
+      const { axle, rotate, approach, flaps, brake, burner, sources: refs } = runway ?? {};
+      need(Array.isArray(axle) && axle.length === 3 && axle.every(Number.isFinite), 'runway.axle 要是 [前, 左, 上] 三個數字');
+      for (const [k, v] of Object.entries({ rotate, approach })) need(Number.isFinite(v) && v >= 1 && v <= 15, `runway.${k} 要在 1 到 15 度之間`);
+      need(Array.isArray(flaps) && flaps.length, 'runway.flaps 至少要有一個翼面');
+      if (Array.isArray(flaps)) for (const m of flaps) need(seen.has(m?.part) && Number.isFinite(m?.angle), `runway.flaps 裡的 ${m?.part}：零件不存在，或 angle 不是數字`);
+      if (brake !== undefined) need(ids.has(brake), 'runway.brake 要填現有動作的 id');
+      if (burner !== undefined) need(actions.some((a) => a.id === burner && a.flame), 'runway.burner 要填有 flame 的動作 id');
+      need(Array.isArray(refs) && refs.length, 'runway.sources 至少要有一個來源');
+      if (Array.isArray(refs)) for (const id of refs) {
+        need(typeof id === 'string' && Object.hasOwn(sources, id), `runway.sources 的來源 ${id} 不在 sources 裡`);
+        used.add(id);
+      }
+    }
   }
   for (const id of Object.keys(sources)) need(used.has(id), `來源 ${id} 沒有任何零件引用`);
   return errors;

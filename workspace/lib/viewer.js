@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Exploder, Labels, Picker, Section, Tint, Xray, isolateMaterials } from './explode.js';
 import { Flight } from './flight.js';
+import { makeGround } from './runway.js';
 import './viewer.css';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,7 +34,7 @@ export async function start(spec, modelUrl) {
   const xrayBtn = el('button', { type: 'button', id: 'xray', textContent: '透視外殼', ariaPressed: 'false' });
   const labelsBtn = el('button', { type: 'button', id: 'labels' });
   const resetBtn = el('button', { type: 'button', id: 'reset', textContent: '重設視角' });
-  const flyBtn = el('button', { type: 'button', id: 'fly', textContent: '飛行' });
+  const flyBtn = el('button', { type: 'button', id: 'fly', textContent: spec.motions?.runway ? '起飛' : '飛行' });
   const actionBar = el('div', { className: 'actions', hidden: true });
   const hasShell = spec.parts.some((p) => p.shell);
   const card = el('section', { className: 'card', id: 'card', ariaLive: 'polite' });
@@ -100,7 +101,10 @@ export async function start(spec, modelUrl) {
   key.position.copy(home.getCenter(new THREE.Vector3())).add(new THREE.Vector3(0.6, 1, 0.5).multiplyScalar(span));
   fill.position.set(-span, span * 0.2, -span);
 
-  const flight = spec.motions ? new Flight({ root, spec, centre: home.getCenter(new THREE.Vector3()), span, reduced: REDUCED }) : null;
+  const paper = new THREE.Color(PAPER).convertLinearToSRGB();
+  const flight = spec.motions ? new Flight({ root, spec, centre: home.getCenter(new THREE.Vector3()), span, reduced: REDUCED, floor: home.min.y, paper }) : null;
+  const ground = flight?.runway ? makeGround(renderer, scene, flight.centre, span, paper) : null;
+  if (ground) scene.add(ground);
   if (flight) scene.add(flight.sky);
 
   // 剖面沿左右方向切開外殼
@@ -113,6 +117,7 @@ export async function start(spec, modelUrl) {
   const viewDir = new THREE.Vector3(...toWorld(spec.view)).normalize();
   let fits = [];
   let framed = null; // 上次自動取景的結果，用來判斷使用者有沒有自己縮放或平移
+  let lift = 0, releaseFrom = 0, releaseTime = 0;
   const STEPS = 8;
 
   function fitAt(t, dir = viewDir) {
@@ -127,6 +132,8 @@ export async function start(spec, modelUrl) {
     const maxX = 1 - (2 * pad) / w, maxY = 1 - 36 / h;
     const centre = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
     const cam = camera.clone();
+    cam.zoom = 1;
+    cam.updateProjectionMatrix();
     let dist = span;
     for (let k = 0; k < 14; k++) {
       cam.position.copy(centre).addScaledVector(dir, dist);
@@ -157,6 +164,10 @@ export async function start(spec, modelUrl) {
     dirty = true;
   }
   function frameCamera() {
+    // 重新取景前先移除地面造成的偏移，避免 followUser 把它當成平移。
+    camera.position.y -= lift;
+    orbit.target.y -= lift;
+    lift = releaseTime = 0;
     if (userMoved) { followUser(); return; }
     const x = explode * STEPS, i = Math.min(STEPS - 1, Math.floor(x));
     orbit.target.lerpVectors(fits[i].centre, fits[i + 1].centre, x - i);
@@ -254,7 +265,13 @@ export async function start(spec, modelUrl) {
   // ---------------------------------------------------------------- 操作
   const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
   slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) flight?.snap(true); apply(); syncToggle(); });
-  toggle.addEventListener('click', () => { target = target > 0.5 ? 0 : 1; syncToggle(); if (REDUCED) { flight?.snap(target > 0); explode = target; apply(); } dirty = true; });
+  toggle.addEventListener('click', () => {
+    target = target > 0.5 ? 0 : 1;
+    if (target && flight?.seq) { flight.finish(); moved = true; }
+    syncToggle();
+    if (REDUCED) { flight?.snap(target > 0); explode = target; apply(); }
+    dirty = true;
+  });
   cut.addEventListener('input', () => {
     const v = +cut.value;
     section.set(v === 0 ? null : THREE.MathUtils.lerp(home.max.x, home.min.x, v));
@@ -284,11 +301,13 @@ export async function start(spec, modelUrl) {
 
   const held = () => target > 0 || explode > 0; // 拆解中：動作要停、起落架要放下
   function syncFlight() {
-    flyBtn.textContent = flight.flying ? '停放' : '飛行';
+    flyBtn.textContent = flight.runway ? (flight.seq ? '略過' : flight.flying ? '降落' : '起飛') : (flight.flying ? '停放' : '飛行');
     stage.classList.toggle('sky', flight.flying);
+    stage.classList.toggle('playing', !!flight.seq);
+    labelsBtn.disabled = !!flight.seq;
     actionBar.hidden = !flight.flying;
     for (const a of flight.actions) {
-      a.button.disabled = held();
+      a.button.disabled = held() || !!flight.seq;
       a.button.setAttribute('aria-pressed', String(a.on));
     }
   }
@@ -301,14 +320,27 @@ export async function start(spec, modelUrl) {
     actionBar.append(el('small', { textContent: '動作為示意' }));
     flyBtn.addEventListener('click', () => { flight.setFlying(!flight.flying); moved = true; });
   }
-  let moved = false, lastFlightState = '';
+  let moved = false, lastFlightState = '', zoom = 1;
   function stepFlight(dt) {
     const h = held(), before = flight.idle(h);
+    if (flight.paused && !h && !moved) return;
     if (before && !moved && (REDUCED || !flight.flying)) return;
     flight.step(dt, h);
     if (explode === 0) flight.pose();
     flight.sky.material.uniforms.time.value = flight.time;
-    const state = [flight.flying, h, ...flight.actions.map((a) => a.on)].join(',');
+    if (ground) {
+      const s = flight.sample, u = ground.material.uniforms;
+      zoom = s?.zoom ?? 1;
+      flight.sky.material.uniforms.fade.value = u.fade.value = s?.fade ?? 1;
+      ground.visible = !!s?.ground;
+      if (ground.visible) {
+        ground.position.y = flight.groundY;
+        u.ground.value = s.ground;
+        u.height.value = s.height;
+        u.travel.value = flight.centre.z - flight.axle.z + s.travel + (flight.seq.mode === 'takeoff' ? 60 * u.unit.value : 0);
+      }
+    }
+    const state = [flight.flying, !!flight.seq, h, ...flight.actions.map((a) => a.on)].join(',');
     if (state !== lastFlightState) {
       syncFlight();
       lastFlightState = state;
@@ -329,18 +361,52 @@ export async function start(spec, modelUrl) {
       explode = Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
       apply();
     }
-    orbit.update();
+    updateCamera(dt);
     if (dirty || cruise) {
       const anchors = dirty;
       dirty = cruise = false;
       root.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
       flight?.sky.position.copy(camera.position);
-      if (!labelLayer.hidden && anchors) placeAnchors();
+      const showLabels = !labelLayer.hidden && !flight?.seq;
+      if (showLabels && anchors) placeAnchors();
       renderer.render(scene, camera);
-      if (!labelLayer.hidden) labels.update();
+      if (showLabels) labels.update();
     }
     requestAnimationFrame(frame);
+  }
+  function updateCamera(dt) {
+    const minY = ground?.visible ? ground.position.y + span * 0.04 : -Infinity;
+    const dist = camera.position.distanceTo(orbit.target);
+    // 淡入時逐漸縮小可用的極角，從機腹正下方看也不會突然跳到水平。
+    const seq = flight?.seq;
+    const start = seq?.mode === 'landing' ? 0.6 : 0;
+    const ease = ground?.visible && !flight.paused ? THREE.MathUtils.smoothstep(seq.t, start, start + 0.8) : 1;
+    const limit = Math.acos(THREE.MathUtils.clamp((minY - orbit.target.y) / dist, -1, 1));
+    orbit.maxPolarAngle = THREE.MathUtils.lerp(Math.PI, limit, ease);
+    orbit.update();
+    if (ground?.visible) {
+      // 淡入時只補旋轉也到不了的高度，之後再對平移、縮放套用硬限制。
+      const extra = ease < 1 ? (minY - orbit.target.y + lift - dist) * ease - lift : minY - camera.position.y;
+      const rise = Math.max(0, extra);
+      orbit.target.y += rise;
+      camera.position.y += rise;
+      lift += rise;
+      releaseTime = 0;
+      ground.position.set(camera.position.x, ground.position.y, camera.position.z);
+      // 鏡頭還在地面下時維持灰底，升上來才淡入跑道
+      const above = THREE.MathUtils.smoothstep(camera.position.y - ground.position.y, 0, span * 0.039);
+      flight.sky.material.uniforms.fade.value = ground.material.uniforms.fade.value = flight.sample.fade * above;
+    } else if (lift) {
+      if (!releaseTime) releaseFrom = lift;
+      releaseTime += dt;
+      const remaining = releaseFrom * (1 - THREE.MathUtils.smoothstep(releaseTime, 0, 0.5));
+      orbit.target.y -= lift - remaining;
+      camera.position.y -= lift - remaining;
+      lift = remaining;
+      dirty = true;
+    }
+    if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
   }
   select(null);
   layout();
@@ -356,7 +422,17 @@ export async function start(spec, modelUrl) {
     camera.updateMatrixWorld(true);
     dirty = true;
   };
-  window.__viewer = { THREE, lookFrom, flight, root, nodes, parts, picker, camera, canvas, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !dirty && !moved && (!flight || flight.idle(held())); } };
+  const seek = (mode, t = 0) => {
+    if (!flight?.runway) return;
+    flight.seek(mode, t);
+    moved = true;
+    stepFlight(0);
+    // 連續取樣時立刻更新座標與投影，畫面交給下一幀一起重畫。
+    updateCamera(0);
+    root.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+  };
+  window.__viewer = { THREE, lookFrom, seek, flight, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!flight || flight.idle(held())); } };
 }
 
 export function fail(error) {

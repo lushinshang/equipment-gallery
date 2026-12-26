@@ -1,6 +1,7 @@
 // 飛行模式：天空、收放、動作。只有 parts.json 填了 motions 的裝備才會用到。
 // 轉軸來自模型（build.py 的 hinge／child），角度來自 parts.json。
 import * as THREE from 'three';
+import { makeRunway } from './runway.js';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const rad = THREE.MathUtils.degToRad;
@@ -10,7 +11,7 @@ const HOLD = 0.2; // 減少動態時，滾轉停在這個時間點
 const envelope = (u) => Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u);
 
 export class Flight {
-  constructor({ root, spec, centre, span, reduced }) {
+  constructor({ root, spec, centre, span, reduced, floor, paper }) {
     Object.assign(this, { root, centre, span, reduced, flying: false, fly: 0, time: 0 });
     this.items = new Map();
     const find = (move) => {
@@ -30,28 +31,78 @@ export class Flight {
     };
     this.stow = (spec.motions.stow ?? []).flatMap(find);
     this.actions = spec.motions.actions.map((def) => ({ def, moves: (def.moves ?? []).flatMap(find), on: false, v: 0, flame: def.flame ? this.makeFlame(def.flame) : null }));
-    this.sky = this.makeSky();
+    const { runway } = spec.motions;
+    this.runway = runway ? makeRunway(runway, span) : null;
+    this.floor = floor;
+    this.seq = null;
+    this.rate = 1;
+    this.paused = false;
+    this.drift = runway ? 0 : 1;
+    if (runway) {
+      const [f, s, z] = runway.axle;
+      this.axle = new THREE.Vector3(s, z, f);
+      this.flaps = runway.flaps.flatMap(find);
+      this.brake = this.actions.find((a) => a.def.id === runway.brake);
+      this.burner = this.actions.find((a) => a.def.id === runway.burner);
+    }
+    this.sky = this.makeSky(paper);
   }
 
-  get isHome() { return this.fly === 0 && this.actions.every((a) => a.v === 0); }
+  // 收放與回正完成前保留「略過」，姿勢仍由巡航動作控制。
+  get ready() { return this.fly === this.goal(false) && this.actions.every((a) => a.v === 0); }
+  get sample() { return this.seq && this.ready ? this.runway.state(this.seq.mode, this.seq.t) : null; }
+  get groundY() { return this.floor - (this.sample?.height ?? 0); }
+  get isHome() { return !this.seq && this.fly === 0 && this.actions.every((a) => a.v === 0); }
   // held：正在拆解，一切要回到原位
-  goal(held) { return this.flying && !held ? 1 : 0; }
-  idle(held) { return this.fly === this.goal(held) && this.actions.every((a) => a.v === this.want(a, held)); }
+  goal(held) { return this.flying && !held && this.seq?.mode !== 'takeoff' ? 1 : 0; }
+  idle(held) { return !this.seq && this.fly === this.goal(held) && this.actions.every((a) => a.v === this.want(a, held)); }
   want(a, held) { return a.on && this.goal(held) ? (a.def.roll && this.reduced ? HOLD : 1) : 0; }
 
   setFlying(on) {
+    if (this.seq) { this.finish(); return; }
+    if (this.runway && !this.reduced) {
+      this.cancel();
+      this.seq = { mode: on ? 'takeoff' : 'landing', t: 0 };
+      this.sky.visible = this.flying = true;
+      return;
+    }
     this.flying = on;
     this.sky.visible = on;
     if (!on) this.cancel();
+  }
+  finish() {
+    this.sky.visible = this.flying = this.seq.mode === 'takeoff';
+    this.seq = null;
+    this.paused = false;
+    this.drift = 0;
+    this.cancel();
+    this.snap(false);
+  }
+  seek(mode, t) {
+    this.cancel();
+    this.seq = mode ? { mode, t } : null;
+    this.paused = this.sky.visible = this.flying = !!mode;
+    this.drift = 0;
+    this.snap(false);
   }
   cancel() { for (const a of this.actions) a.on = false; }
   press(a) { a.on = a.def.roll && !this.reduced ? true : !a.on; }
 
   step(dt, held) {
+    if (held && this.seq) this.finish();
     if (held) this.cancel();
+    if (this.paused) return;
     if (this.reduced) { this.snap(held); return; }
+    if (this.seq) dt *= this.rate;
     this.time += dt;
-    const toward = (v, to, rate) => (Math.abs(to - v) <= rate ? to : v + Math.sign(to - v) * rate);
+    // 避免逐幀加總的尾差讓收輪角度已到位，進度卻比 1 少一點。
+    const toward = (v, to, rate) => (Math.abs(to - v) <= rate + 1e-12 ? to : v + Math.sign(to - v) * rate);
+    if (this.runway) this.drift = this.seq ? toward(this.drift, 0, dt) : toward(this.drift, this.goal(held), dt / 1.5);
+    if (this.seq && this.ready) {
+      this.seq.t += dt;
+      if (this.seq.t >= this.runway.duration[this.seq.mode]) this.finish();
+      return;
+    }
     this.fly = toward(this.fly, this.goal(held), dt / TRAVEL);
     for (const a of this.actions) {
       if (!a.def.roll) { a.v = toward(a.v, this.want(a, held), dt / (TRAVEL * 0.6)); continue; }
@@ -63,7 +114,11 @@ export class Flight {
       }
     }
   }
-  snap(held) { this.fly = this.goal(held); for (const a of this.actions) { a.v = this.want(a, held); a.fade = undefined; } }
+  snap(held) {
+    if (held && this.seq) this.finish();
+    this.fly = this.goal(held);
+    for (const a of this.actions) { a.v = this.want(a, held); a.fade = undefined; }
+  }
 
   neutral() {
     for (const it of this.items.values()) { it.node.position.copy(it.home); it.node.quaternion.identity(); it.node.visible = true; }
@@ -78,23 +133,27 @@ export class Flight {
     if (this.isHome) return;
     for (const it of this.items.values()) { it.angle = 0; it.shift.set(0, 0, 0); }
     const add = (moves, k) => { for (const m of moves) { m.item.angle += m.angle * k; m.item.shift.addScaledVector(m.shift, k); } };
-    const fly = smooth(this.fly);
-    add(this.stow, fly);
+    const s = this.sample, fly = smooth(this.fly);
+    const stow = s?.stow ?? fly;
+    add(this.stow, stow);
+    if (s) add(this.flaps, s.flaps);
+    if (s && this.brake) add(this.brake.moves, s.brake);
     let roll = 0;
     for (const a of this.actions) {
-      if (a.def.roll) {
-        if (!a.v) continue;
+      if (a.def.roll && a.v) {
         const fade = a.fade ?? 1;
         roll += rad(a.def.roll) * envelope(a.v) * 1.3 * fade;
         // 翼面偏轉跟著滾轉的快慢走，不是跟著傾斜角度走
         add(a.moves, THREE.MathUtils.clamp((envelope(a.v + 0.01) - envelope(a.v - 0.01)) / 0.02 / 4.5, -1, 1) * fade);
       } else {
-        add(a.moves, smooth(a.v));
-        if (a.flame && a.v) {
+        const k = smooth(a.v);
+        add(a.moves, k);
+        const power = s && a === this.burner && !a.v ? s.burner : k;
+        if (a.flame && power) {
           a.flame.visible = true;
-          a.flame.scale.set(1, 1, 0.15 + 0.85 * smooth(a.v));
+          a.flame.scale.set(1, 1, 0.15 + 0.85 * power);
           a.flame.material.uniforms.time.value = this.reduced ? 0 : this.time;
-          a.flame.material.uniforms.power.value = smooth(a.v);
+          a.flame.material.uniforms.power.value = power;
         }
       }
     }
@@ -103,11 +162,12 @@ export class Flight {
       it.node.quaternion.setFromAxisAngle(it.axis, it.angle);
       it.node.position.copy(v.copy(it.home).sub(it.pivot).applyQuaternion(it.node.quaternion)).add(it.pivot).add(it.shift);
     }
-    if (this.fly === 1) for (const m of this.stow) m.item.node.visible = false;
+    if (stow === 1) for (const m of this.stow) m.item.node.visible = false;
     const t = this.reduced ? 0 : this.time;
-    this.root.quaternion.setFromEuler(new THREE.Euler(rad(0.7) * Math.sin(t * 0.7) * fly, 0, roll + rad(1.3) * Math.sin(t * 0.5) * fly));
-    this.root.position.copy(this.centre).sub(v.copy(this.centre).applyQuaternion(this.root.quaternion));
-    this.root.position.y += this.span * 0.004 * Math.sin(t * 0.9) * fly;
+    const drift = fly * this.drift, pivot = s?.pitch ? this.axle : this.centre;
+    this.root.quaternion.setFromEuler(new THREE.Euler(rad(0.7) * Math.sin(t * 0.7) * drift - rad(s?.pitch ?? 0), 0, roll + rad(1.3) * Math.sin(t * 0.5) * drift));
+    this.root.position.copy(pivot).sub(v.copy(pivot).applyQuaternion(this.root.quaternion));
+    this.root.position.y += this.span * 0.004 * Math.sin(t * 0.9) * drift;
   }
 
   makeFlame({ at: [f, s, z], radius, length }) {
@@ -134,11 +194,11 @@ export class Flight {
   }
 
   // 從雲層上方看：地平線以上是藍天，以下是流動的雲
-  makeSky() {
+  makeSky(paper) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(this.span * 8, 48, 32), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { time: { value: 0 } },
+      side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { time: { value: 0 }, fade: { value: 1 }, paper: { value: paper } },
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float time; varying vec3 d;
+      fragmentShader: `uniform float time, fade; uniform vec3 paper; varying vec3 d;
         float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -152,7 +212,7 @@ export class Flight {
             c = mix(mix(haze, vec3(0.33, 0.56, 0.78), smoothstep(0.0, 0.5, -v.y)), mix(vec3(0.97), vec3(0.80, 0.86, 0.92), shade), cloud * 0.9);
             c = mix(haze, c, smoothstep(0.0, 0.16, -v.y));
           }
-          gl_FragColor = vec4(c, 1.0);
+          gl_FragColor = vec4(mix(paper, c, fade), 1.0);
         }`,
     }));
     mesh.renderOrder = -10;

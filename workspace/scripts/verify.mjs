@@ -105,6 +105,7 @@ async function open(name, url, options) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('requestfailed', (r) => errors.push(`請求失敗 ${r.url()}`));
   page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  if (name.startsWith('runway')) page.setDefaultTimeout(25000);
   await page.goto(url);
   return { page, errors, context, name };
 }
@@ -143,6 +144,7 @@ async function run(name, options, desktop) {
   add('畫面有內容', await contrast(page));
   add('沒有水平捲動', await wide(page));
   if (!spec.motions && await page.locator('#fly').count()) add('沒有設定動作，就不該有飛行鈕', ['出現了飛行鈕']);
+  if (spec.motions && !spec.motions.runway) add('飛行鈕文字正確', await page.evaluate(() => document.querySelector('#fly')?.textContent === '飛行' ? [] : ['應顯示「飛行」']));
   // 從預設、對側、後方、下方看；任一方向看得到就算
   const unseen = new Set(spec.parts.filter((p) => !p.inner).map((p) => p.id));
   for (const flip of [[1, 1, 1], [-1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1]]) {
@@ -395,6 +397,7 @@ async function runFlightMotion() {
   const until = (fn, arg, what) => page.waitForFunction(fn, arg, { timeout: 25000, polling: 100 }).catch(() => bad.push(what));
   try {
     await settle(page);
+    if (spec.motions.runway) await page.evaluate(() => { window.__viewer.flight.rate = 6; });
     const parked = await page.evaluate(pose);
     await page.locator('#fly').click();
     await until(() => window.__viewer.flight.fly === 1, null, '起落架沒有收完');
@@ -410,21 +413,23 @@ async function runFlightMotion() {
       if (await page.evaluate(bodyTilt) > 3) bad.push('滾轉後沒有回正');
       await page.locator(`[data-action="${roll.id}"]`).click();
       await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v > 0.15, null, '第二次滾轉沒有開始');
-      // 滾到一半停放，還沒回正就再飛再滾：每一幀的傾斜變化都要小
-      const jump = await page.evaluate(async (id) => {
-        const V = window.__viewer, tilt = () => 2 * Math.atan2(V.root.quaternion.z, V.root.quaternion.w) * 180 / Math.PI, next = () => new Promise(requestAnimationFrame);
-        const press = (s) => document.querySelector(s).click();
-        while (Math.abs(tilt()) < 15) await next();
-        press('#fly');
-        for (let i = 0; i < 6; i++) await next();
-        press('#fly');
-        press(`[data-action="${id}"]`);
-        let last = tilt(), max = 0;
-        for (let i = 0; i < 40; i++) { await next(); max = Math.max(max, Math.abs(tilt() - last)); last = tilt(); }
-        return max;
-      }, roll.id);
-      if (jump > 6) bad.push(`滾轉中途重來，機身一幀跳了 ${jump.toFixed(0)} 度`);
-      await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v > 0.15, null, '第三次滾轉沒有開始');
+      if (!spec.motions.runway) {
+        // 滾到一半停放，還沒回正就再飛再滾：每一幀的傾斜變化都要小
+        const jump = await page.evaluate(async (id) => {
+          const V = window.__viewer, tilt = () => 2 * Math.atan2(V.root.quaternion.z, V.root.quaternion.w) * 180 / Math.PI, next = () => new Promise(requestAnimationFrame);
+          const press = (s) => document.querySelector(s).click();
+          while (Math.abs(tilt()) < 15) await next();
+          press('#fly');
+          for (let i = 0; i < 6; i++) await next();
+          press('#fly');
+          press(`[data-action="${id}"]`);
+          let last = tilt(), max = 0;
+          for (let i = 0; i < 40; i++) { await next(); max = Math.max(max, Math.abs(tilt() - last)); last = tilt(); }
+          return max;
+        }, roll.id);
+        if (jump > 6) bad.push(`滾轉中途重來，機身一幀跳了 ${jump.toFixed(0)} 度`);
+        await until(() => window.__viewer.flight.actions.find((x) => x.def.roll).v > 0.15, null, '第三次滾轉沒有開始');
+      }
     }
     await page.locator('#toggle').click();
     const opening = await page.waitForFunction(() => window.__viewer.explode > 0 && { home: window.__viewer.flight.isHome }, null, { timeout: 25000 }).then((h) => h.jsonValue()).catch(() => null);
@@ -440,6 +445,306 @@ async function runFlightMotion() {
   } catch (e) { errors.push(e.message.split('\n')[0]); }
   await context.close();
   return [['飛行動態：雲會動、滾轉自動回正、途中可拆開、停放後還原', [...bad, ...errors]]];
+}
+
+// 停在指定時刻量實際頂點，避免逐幀往返或等動畫。
+function measureRunway({ runway, stow = [], slug }) {
+  const { THREE, root, nodes, camera, flight, seek } = window.__viewer;
+  const { span } = flight, eps = 0.05 * span / 18;
+  const contact = [], gear = [], outside = [], v = new THREE.Vector3(), box = new THREE.Box3();
+  const parts = stow.flatMap((m) => nodes.filter((n) => n.userData.part === m.part).map((n) => m.child ? n.getObjectByName(`${n.name}__${m.child}`) : n));
+  // 測試筒用其他零件模擬收輪，僅在停放時判斷一次哪些零件應貼地。
+  const wheels = parts.filter((n) => slug !== 'demo' || Math.abs(box.setFromObject(n, true).min.y - flight.floor) <= eps);
+  const offset = (n) => box.setFromObject(n, true).getCenter(v).z - runway.axle[0];
+  const main = wheels.filter((n) => Math.abs(offset(n)) <= 0.1 * span);
+  const front = wheels.filter((n) => offset(n) > 0.1 * span);
+  if (slug === 'f-16v-block70' && (wheels.length !== 3 || front.length !== 1 || main.length !== 2))
+    contact.push(`應檢查前輪 1、左右主輪 2，實際前輪 ${front.length}、主輪 ${main.length}、共 ${wheels.length}`);
+  let landed = false, down = false;
+  for (const mode of ['takeoff', 'landing']) {
+    const end = flight.runway.duration[mode] * 10;
+    for (let i = 0; i <= end; i++) {
+      const t = i / 10, at = `${mode === 'takeoff' ? '起飛' : '降落'} ${t} 秒`;
+      seek(mode, t);
+      root.updateMatrixWorld(true);
+      const { height, pitch, stow } = flight.runway.state(mode, t), y = flight.groundY;
+      let low = Infinity;
+      for (const n of nodes) {
+        if (!n.visible) continue;
+        const b = new THREE.Box3();
+        n.traverseVisible((o) => { if (o.isMesh) b.union(box.setFromObject(o, true)); });
+        if (b.isEmpty()) continue;
+        low = Math.min(low, b.min.y);
+        if (i % 5) continue;
+        for (let k = 0; k < 8; k++) {
+          v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(camera);
+          if (Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) > 1) { outside.push(`${at} ${n.name} 超出畫面`); break; }
+        }
+      }
+      const gap = low - y;
+      if (!Number.isFinite(gap) || gap < -eps || (height === 0 && gap > eps)) contact.push(`${at} 最低點離地 ${gap.toFixed(4)}`);
+      if (height !== 0) continue;
+      if (stow !== 0 || parts.some((n) => !n.visible)) gear.push(`${at} 起落架沒有完全放下`);
+      for (const n of pitch === 0 ? wheels : main) {
+        const gap = box.setFromObject(n, true).min.y - y;
+        if (!Number.isFinite(gap) || Math.abs(gap) > eps) contact.push(`${at} ${n.name} 離地 ${gap.toFixed(4)}`);
+      }
+      if (mode !== 'landing') continue;
+      if (!landed) {
+        landed = true;
+        const actual = THREE.MathUtils.radToDeg(Math.asin(v.set(0, 0, 1).applyQuaternion(root.quaternion).y));
+        if (pitch < runway.approach * 0.8 || actual < runway.approach * 0.8) gear.push(`${at} 著地時抬頭不足（設定 ${pitch}°，實際 ${actual.toFixed(2)}°）`);
+        for (const n of front) if (box.setFromObject(n, true).min.y <= y) gear.push(`${at} ${n.name} 太早著地`);
+      } else down = front.every((n) => Math.abs(box.setFromObject(n, true).min.y - y) <= eps);
+    }
+  }
+  if (!landed) gear.push('降落時沒有著地');
+  else if (front.length && !down) gear.push('降落後前輪沒有貼地');
+  seek(null);
+  return { contact, gear, outside };
+}
+
+const runwayReady = async (page) => {
+  await page.waitForFunction(() => window.__viewerFailed || window.__viewer?.settled, null, { timeout: 25000 }).catch(() => { throw new Error('等待起降頁面載入逾時'); });
+  if (await page.evaluate(() => window.__viewerFailed)) throw new Error('模型載入失敗');
+};
+async function runRunway(name, options) {
+  const { page, errors, context } = await open(name, `${base}/items/${slug}/index.html`, options);
+  const out = [], add = (label, problems) => out.push([`${name}：${label}`, problems]);
+  try {
+    await runwayReady(page);
+    const { contact, gear, outside } = await page.evaluate(measureRunway, { ...spec.motions, slug });
+    add('起降全程不穿地、在地面時輪子貼地', contact);
+    add('起落架時機正確，主輪先著地', gear);
+    add('起降全程飛機在畫面內', outside);
+    const view = [];
+    for (const [mode, times] of [['takeoff', [2, 5, 6.4, 8]], ['landing', [2, 4.5, 6.5, 9]]]) for (const t of times) {
+      await page.evaluate(([m, s]) => new Promise((resolve, reject) => {
+        window.__viewer.seek(m, s);
+        const timer = setTimeout(() => reject(new Error('等待起降畫面重畫逾時')), 25000);
+        requestAnimationFrame(() => { clearTimeout(timer); resolve(); });
+      }), [mode, t]);
+      const png = await page.screenshot({ path: `${shots}/${name}_${mode}_${t}.png` });
+      if (mode !== 'takeoff' || t !== 2) continue;
+      errors.push(...await wide(page));
+      errors.push(...await page.evaluate(() => {
+        const bad = [];
+        for (const el of document.querySelectorAll('.controls button, .controls input, .actions button')) {
+          if (!el.offsetParent && el.closest('.actions')) continue;
+          const r = el.getBoundingClientRect();
+          if (!r.width || r.left < 0 || r.right > innerWidth || (innerHeight === 390 && r.bottom > 390)) bad.push(`「${el.textContent || el.id}」超出畫面`);
+        }
+        return bad;
+      }));
+      // 畫面中央偏下要有深色路面與明暗變化，排除藍天、雲和灰底。
+      const road = await page.evaluate(async (b64) => {
+        const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+        const c = new OffscreenCanvas(100, 30).getContext('2d'), r = window.__viewer.canvas.getBoundingClientRect();
+        c.drawImage(img, r.left + r.width * 0.25, r.top + r.height * 0.79, r.width * 0.5, r.height * 0.19, 0, 0, 100, 30);
+        const d = c.getImageData(0, 0, 100, 30).data;
+        let dark = 0, min = 255, max = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 2] - d[i] < 25 && d[i] < 200) dark++;
+          min = Math.min(min, d[i]);
+          max = Math.max(max, d[i]);
+        }
+        return dark > 300 && max - min > 5;
+      }, png.toString('base64'));
+      if (!road) view.push('起飛第 2 秒看不到跑道');
+      // 機身姿勢相同，只有跑道在動
+      const before = (await skyColour(page)).pixels;
+      await page.evaluate(() => new Promise((done) => { window.__viewer.seek('takeoff', 2.4); requestAnimationFrame(() => requestAnimationFrame(done)); }));
+      const after = (await skyColour(page)).pixels;
+      if (before.filter((v, i) => Math.abs(v - after[i]) > 4).length < before.length * 0.03) view.push('滑跑時跑道沒有移動');
+    }
+    const { x, y, width, height } = await page.evaluate(() => {
+      window.__viewer.seek('takeoff', 2);
+      return window.__viewer.canvas.getBoundingClientRect().toJSON();
+    });
+    await page.mouse.move(x + width / 2, y + height * 0.85);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2, y + height * 0.15, { steps: 5 });
+    await page.mouse.up();
+    if (!await page.evaluate(() => window.__viewer.camera.position.y > window.__viewer.flight.groundY)) view.push('鏡頭轉到地面下');
+    add('畫面有跑道，視角轉不到地面下', view);
+    errors.push(...await page.evaluate(() => {
+      const V = window.__viewer, btn = document.querySelector('#fly'), bad = [];
+      V.seek(null);
+      if (btn.textContent !== '起飛') bad.push('停放時應顯示「起飛」');
+      for (const flying of [true, false]) {
+        btn.click();
+        if (V.flight.seq || V.flight.flying !== flying) bad.push('減少動態時仍播放起降過程');
+      }
+      return bad;
+    }));
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  add('起降沒有錯誤訊息', errors);
+  await context.close();
+  return out;
+}
+
+async function runRunwayMotion() {
+  const deadline = Date.now() + 120000; // 只防卡死；各步驟另有逾時
+  const { page, errors, context } = await open('runway-motion', `${base}/items/${slug}/index.html`, { viewport: { width: 640, height: 600 }, reducedMotion: 'no-preference' });
+  const bad = [], checks = [];
+  const timer = setTimeout(() => {
+    errors.push('起降動態檢查逾時');
+    context.close().catch(() => {});
+  }, deadline - Date.now());
+  const until = (fn, arg, what) => page.waitForFunction(fn, arg, { timeout: 25000 }).catch(() => { throw new Error(what); });
+  try {
+    await runwayReady(page);
+    const parked = await page.evaluate(pose), grey = (await skyColour(page)).rgb;
+    checks.push(['起降動態：機腹正下方起飛時鏡頭平順抬升', await page.evaluate(async () => {
+      const { THREE, camera, orbit, flight: f } = window.__viewer, bad = [];
+      const next = () => new Promise(requestAnimationFrame);
+      const dist = camera.position.distanceTo(orbit.target);
+      camera.position.copy(orbit.target);
+      camera.position.y -= dist;
+      orbit.update();
+      let last = await next();
+      const dir = camera.getWorldDirection(new THREE.Vector3()), current = new THREE.Vector3();
+      f.rate = 1;
+      document.querySelector('#fly').click();
+      if (f.seq?.mode !== 'takeoff') throw new Error('起飛沒有開始');
+      while (f.seq && f.seq.t < 0.8) {
+        const now = await next();
+        if (camera.position.y <= f.groundY && f.sky.material.uniforms.fade.value > 0) bad.push('鏡頭在地面下就看得到跑道場景');
+        camera.getWorldDirection(current);
+        const angle = THREE.MathUtils.radToDeg(dir.angleTo(current));
+        // 以每秒 60 幀換算，沿用播放端每幀最多推進 50 毫秒的限制。
+        const limit = 15 * Math.max(1, Math.min(50, now - last) * 60 / 1000);
+        if (angle > limit + 1e-6) bad.push(`鏡頭一幀跳了 ${angle.toFixed(2)} 度`);
+        dir.copy(current);
+        last = now;
+      }
+      if (camera.position.y <= f.groundY) bad.push('淡入後鏡頭仍在地面下');
+      document.querySelector('#reset').click();
+      return bad;
+    })]);
+    const frames = await page.evaluate(() => new Promise((resolve, reject) => {
+      const V = window.__viewer, f = V.flight, btn = document.querySelector('#fly'), v = new V.THREE.Vector3(), frames = [];
+      f.rate = 3;
+      f.seq.t = 3.5;
+      let cruise, id;
+      const timer = setTimeout(() => { cancelAnimationFrame(id); reject(new Error('等待起飛接到巡航逾時')); }, 25000);
+      function sample(now) {
+        const pitch = V.THREE.MathUtils.radToDeg(Math.asin(v.set(0, 0, 1).applyQuaternion(V.root.quaternion).y));
+        frames.push({ t: f.seq?.t, pitch, y: f.groundY });
+        if (f.seq) {
+          if (btn.textContent !== '略過' || !document.querySelector('.stage.playing') || !document.querySelector('#labels').disabled || V.settled) {
+            clearTimeout(timer);
+            return reject(new Error('起飛播放狀態、標籤鈕或「略過」鈕不正確'));
+          }
+        } else cruise ??= now;
+        if (now - cruise >= 1000) { clearTimeout(timer); resolve(frames); }
+        else id = requestAnimationFrame(sample);
+      }
+      id = requestAnimationFrame(sample);
+    }));
+    if (frames.filter((p) => p.t != null).length < 2) bad.push('起飛取樣不足');
+    for (let i = 1; i < frames.length; i++) {
+      const a = frames[i - 1], b = frames[i], delta = Math.abs(b.pitch - a.pitch);
+      if (b.t == null) {
+        if (delta > 1) bad.push(`接到巡航時一幀跳了 ${delta.toFixed(2)} 度`);
+      } else if (!Number.isFinite(b.y) || delta > 25 * (b.t - a.t) + 1e-6) bad.push(`起飛 ${b.t.toFixed(2)} 秒角度跳動或地面高度異常`);
+    }
+    const result = async (flying) => {
+      const ok = await page.evaluate((on) => {
+        const { flight: f } = window.__viewer;
+        return !f.seq && !document.querySelector('#labels').disabled && !document.querySelector('.stage.playing') && f.flying === on && f.sky.visible === on &&
+          document.querySelector('#fly').textContent === (on ? '降落' : '起飛') && f.stow.every((m) => m.item.node.visible !== on);
+      }, flying);
+      if (!ok) bad.push(flying ? '沒有切到巡航' : '沒有切到停放');
+      if (!flying && ((await page.evaluate(pose)).some((p, i) => p !== parked[i]) || await page.evaluate(bodyTilt) > 0.01)) bad.push('停放後姿勢沒有還原');
+    };
+    await result(true);
+    const sky = (await skyColour(page)).rgb;
+    if (sky[2] - sky[0] < 25) bad.push('巡航背景不是天空');
+    checks.push(['起降動態：收輪途中降落，起落架連續且不閃爍', await page.evaluate(async () => {
+      const { flight: f, THREE } = window.__viewer, bad = [];
+      const next = () => new Promise(requestAnimationFrame);
+      const slider = document.querySelector('#explode'), btn = document.querySelector('#fly');
+      for (const value of [1, 0]) {
+        slider.value = value;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+        await next();
+      }
+      let last = await next();
+      while (f.fly < 0.25) last = await next();
+      if (f.fly >= 1) bad.push('未取樣到收輪途中');
+      const previous = f.stow.map(({ item }) => item.node.quaternion.clone());
+      f.rate = 2;
+      btn.click();
+      if (f.seq?.mode !== 'landing') throw new Error('降落沒有開始');
+      while (f.seq && f.seq.t < 2.8) {
+        const now = await next(), dt = Math.min(0.05, (now - last) / 1000) * f.rate;
+        last = now;
+        if (f.fly < 1 && (f.sample || f.seq.t || btn.textContent !== '略過')) bad.push('收輪完成前已播放降落或無法略過');
+        f.stow.forEach(({ item: { node }, angle }, i) => {
+          const delta = previous[i].angleTo(node.quaternion);
+          // 收輪與放輪的平滑曲線斜率上限分別為 1.5/1.6、1.5/1.8。
+          if (delta > Math.abs(angle) * dt * 1.5 / 1.6 + 1e-6) bad.push(`${node.name} 一幀跳了 ${THREE.MathUtils.radToDeg(delta).toFixed(2)} 度`);
+          if (node.visible !== (f.fly < 1 || f.sample?.stow < 1)) bad.push(`${node.name} 收放途中顯示異常`);
+          previous[i].copy(node.quaternion);
+        });
+      }
+      f.rate = 10;
+      return bad;
+    })]);
+    await until(() => !window.__viewer.flight.seq && window.__viewer.settled, null, '等待降落結束逾時');
+    await result(false);
+    if ((await skyColour(page)).rgb.some((v, i) => Math.abs(v - grey[i]) > 3)) bad.push('停放後背景沒有回到灰底');
+
+    const midway = async (mode, split = false) => {
+      await page.evaluate(() => document.querySelector('#fly').click());
+      await until((m) => {
+        const { seq, runway } = window.__viewer.flight;
+        return seq?.mode === m && seq.t >= runway.duration[m] / 2;
+      }, mode, '沒有播到起降途中');
+      const targetY = await page.evaluate((split) => {
+        const f = window.__viewer.flight, btn = document.querySelector('#fly');
+        if (!f.seq || btn.textContent !== '略過') throw new Error('播放途中沒有「略過」鈕');
+        const flying = f.seq.mode === 'takeoff', y = window.__viewer.orbit.target.y;
+        document.querySelector(split ? '#toggle' : '#fly').click();
+        if (!split && (f.seq || f.flying !== flying || f.fly !== +flying)) throw new Error('略過沒有立即切到結果');
+        return y;
+      }, split);
+      if (!split) {
+        await until(() => window.__viewer.settled, null, '略過後狀態沒有穩定');
+        await result(mode === 'takeoff');
+      }
+      return targetY;
+    };
+    const original = await page.evaluate(() => {
+      const { orbit, camera, flight: f } = window.__viewer;
+      // 讓相機即使轉到正上方仍不夠高，確實觸發目標上移。
+      const dy = f.floor - camera.position.distanceTo(orbit.target) - 0.2 * f.span - orbit.target.y;
+      orbit.target.y += dy;
+      camera.position.y += dy;
+      orbit.update();
+      return orbit.target.toArray();
+    });
+    const raised = await midway('takeoff');
+    checks.push(['起降動態：略過後還原平移目標', await page.evaluate(([original, raised]) => {
+      const { orbit, THREE, flight: f } = window.__viewer, bad = [];
+      if (raised <= original[1] + 0.01 * f.span) bad.push('起飛時未抬高目標');
+      const gap = orbit.target.distanceTo(new THREE.Vector3(...original)) / f.span;
+      if (gap > 0.01) bad.push(`略過後目標偏移 ${gap.toFixed(4)} 倍模型跨度`);
+      document.querySelector('#reset').click();
+      return bad;
+    }, [original, raised])]);
+    await midway('landing');
+    await midway('takeoff', true);
+    await until(() => window.__viewer.explode === 1, null, '起飛途中沒有拆開');
+    bad.push(...await page.evaluate(measureOverlap));
+    await page.evaluate(() => document.querySelector('#toggle').click());
+    await until(() => window.__viewer.explode === 0 && window.__viewer.settled, null, '拆開後沒有收回');
+    await midway('landing');
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  clearTimeout(timer);
+  await context.close();
+  return [...checks, ['起降動態：播放順暢、可略過、途中可拆開、結束後還原', [...bad, ...errors]]];
 }
 
 async function runLandscape() {
@@ -495,11 +800,18 @@ const jobs = {
     'flight-landscape': () => runFlight('飛行橫屏', { viewport: { width: 844, height: 390 }, ...phone }),
     'flight-motion': runFlightMotion,
   } : {}),
+  ...(spec.motions?.runway ? {
+    runway: () => runRunway('runway', { viewport: { width: 1280, height: 720 } }),
+    'runway-phone': () => runRunway('runway-phone', { viewport: { width: 390, height: 844 }, ...phone }),
+    'runway-landscape': () => runRunway('runway-landscape', { viewport: { width: 844, height: 390 }, ...phone }),
+    'runway-motion': runRunwayMotion,
+  } : {}),
 };
 // 軟體繪圖很吃 CPU，同時最多跑 4 組。VERIFY_ONLY 只給 selftest 用：壞樣本只跑會抓到它的那一組
 const only = process.env.VERIFY_ONLY?.split(',');
 const names = Object.keys(jobs).filter((n) => !only || only.includes(n)), groups = [];
-const order = Object.keys(jobs), waiting = [...names].sort((a, b) => b.startsWith('flight') - a.startsWith('flight'));
+const priority = (n) => spec.motions?.runway && n.endsWith('-motion') ? 2 : +n.startsWith('flight');
+const order = Object.keys(jobs), waiting = [...names].sort((a, b) => priority(b) - priority(a));
 await Promise.all(Array.from({ length: 4 }, async () => { while (waiting.length) { const n = waiting.shift(); groups[order.indexOf(n)] = await jobs[n]().catch((e) => [[`${n}：檢查中斷`, [e.message.split('\n')[0]]]]); } }));
 for (const [name, problems] of groups.flat()) check(name, problems);
 await browser.close();

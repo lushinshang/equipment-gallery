@@ -62,6 +62,16 @@
       "title": "Wikipedia：General Electric F110",
       "url": "https://en.wikipedia.org/wiki/General_Electric_F110",
       "accessed": "2026-12-26"
+    },
+    "afi": {
+      "title": "美國空軍 AFI 11-2F-16V3（2013 年版）",
+      "url": "https://www.bits.de/NRANEU/others/END-Archive/afi11-2f-16v3(13).pdf",
+      "accessed": "2026-12-26"
+    },
+    "aib": {
+      "title": "美國空軍 F-16C 事故調查報告（2011-07-28，Oshkosh）",
+      "url": "https://www.airandspaceforces.com/PDF/AircraftAccidentReports/Documents/2011/072811_F-16C_Oshkosh.pdf",
+      "accessed": "2026-12-26"
     }
   },
   "parts": [
@@ -426,7 +436,22 @@
   ],
   "scene": "sky",
   "motions": {
-    "note": "飛行動作為示意：主起落架向前收、前起落架向後收、減速板上下對開（最大 60 度）、襟副翼位置，依 Aircraft Information 對 F-16 系列的說明；滾轉時各舵面的偏轉角度與搭配、動畫速度、火焰外觀為示意。",
+    "note": "飛行動作為示意：主起落架向前收、前起落架向後收、減速板上下對開（最大 60 度）、襟副翼位置，依 Aircraft Information 對 F-16 系列的說明；滾轉時各舵面的偏轉角度與搭配、動畫速度、火焰外觀為示意。起降動作參考 F-16 系列資料。進場攻角 11 度與後燃器起飛（軍用推力的滑跑距離超過跑道一半時使用），依美國空軍 AFI 11-2F-16V3（2013 年版）。著地前打開減速板、著地後保持抬頭減速依美國空軍 F-16C 事故調查報告（2011），襟副翼放下最多 20 度依 Aircraft Information；11 度是攻角，這裡直接當成機身抬頭的角度；起飛抬頭 10 度、時間與速度、跑道外觀為示意。",
+    "runway": {
+      "axle": [-9.4, 0, 0.36],
+      "rotate": 10,
+      "approach": 11,
+      "sources": ["afi", "aib"],
+      "flaps": [
+        {
+          "part": "Wing",
+          "child": "Flaperon",
+          "angle": -20
+        }
+      ],
+      "brake": "brake",
+      "burner": "burner"
+    },
     "stow": [
       {
         "part": "MainGear",
