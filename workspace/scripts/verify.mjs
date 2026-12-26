@@ -53,14 +53,14 @@ mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 
 // ---------------------------------------------------------------- 頁面內的量測
-function measureLabels() {
+function measureLabels(mayCover = false) {
   const V = window.__viewer, stage = V.canvas.getBoundingClientRect();
   const shown = [...document.querySelectorAll('.label')].filter((e) => e.offsetParent && e.style.display !== 'none').map((e) => [e.textContent, e.getBoundingClientRect()]);
   const bad = [];
   shown.forEach(([a, r], i) => {
     if (r.left < stage.left - 1 || r.right > stage.right + 1 || r.top < stage.top - 1 || r.bottom > stage.bottom + 1) bad.push(`「${a}」超出畫面`);
     for (const [b, q] of shown.slice(i + 1)) if (r.left < q.right && q.left < r.right && r.top < q.bottom - 1 && q.top < r.bottom - 1) bad.push(`「${a}」與「${b}」重疊`);
-    for (const fx of [0.05, 0.35, 0.65, 0.95]) if (V.picker.at(r.left + r.width * fx, r.top + r.height / 2)) { bad.push(`「${a}」蓋住模型`); break; }
+    if (!mayCover) for (const fx of [0.05, 0.35, 0.65, 0.95]) if (V.picker.at(r.left + r.width * fx, r.top + r.height / 2)) { bad.push(`「${a}」蓋住模型`); break; }
   });
   return { count: shown.length, bad };
 }
@@ -163,9 +163,38 @@ async function run(name, options, desktop) {
     if (t === 1) atFull = m.count;
   }
   await page.screenshot({ path: `${shots}/${name}_100.png` });
-  add(desktop ? `標籤不重疊、不出界、不蓋模型（${atFull} 個）` : '手機不顯示引線標籤',
+  add(desktop ? `標籤不重疊、不出界、不蓋模型（${atFull} 個）` : '手機預設不顯示標籤',
     [...labelProblems, ...(atFull !== (desktop ? spec.parts.length : 0) ? [`標籤數 ${atFull}`] : [])]);
   if (desktop) add('完全分解時零件兩兩不重疊', await page.evaluate(measureOverlap));
+
+  // 標籤按鈕
+  const button = [];
+  const press = async () => { await page.locator('#labels').click({ timeout: 5000 }); await settle(page); };
+  if (desktop) {
+    await press();
+    if ((await page.evaluate(measureLabels)).count) button.push('按了「隱藏標籤」仍看得到');
+    await press();
+    if ((await page.evaluate(measureLabels)).count !== atFull) button.push('再按一次沒有恢復');
+  } else try {
+    await press();
+    for (const t of [0, 0.5, 1]) {
+      await setRange(page, '#explode', t);
+      const m = await page.evaluate(measureLabels, true);
+      button.push(...m.bad.map((b) => `${t * 100}% ${b}`));
+      if (m.count < Math.min(3, spec.parts.length)) button.push(`${t * 100}% 只看得到 ${m.count} 個`);
+      if (t !== 0.5) await page.screenshot({ path: `${shots}/${name}_labels_${t * 100}.png` });
+    }
+    for (const p of spec.parts) {
+      await page.locator(`.parts button[data-id="${p.id}"]`).click();
+      await settle(page);
+      if (!await page.evaluate(() => { const e = document.querySelector('.label.focus'); return !!e?.offsetParent && e.style.display !== 'none'; })) button.push(`選了 ${p.name} 卻沒有顯示它的標籤`);
+    }
+    await page.locator('.parts button[aria-pressed="true"]').click();
+    await press();
+    await page.evaluate(() => scrollTo(0, 0));
+    await settle(page);
+  } catch (e) { button.push(e.message.split('\n')[0]); }
+  add(desktop ? '標籤按鈕可以開關' : '手機打開標籤：不重疊、不出界，選取的零件一定有標籤', button);
 
   // 真實點擊每個零件
   const points = await page.evaluate(findClickPoints);

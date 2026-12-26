@@ -74,7 +74,7 @@ export class Exploder {
 // leader lines, so they never cover the thing they name. Container must overlay the canvas.
 export class Labels {
   constructor(container, camera, canvas, { margin = 24, gap = 6 } = {}) {
-    Object.assign(this, { container, camera, canvas, margin, gap, items: [] });
+    Object.assign(this, { container, camera, canvas, margin, gap, items: [], compact: false });
     container.style.pointerEvents = "none";
     this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     Object.assign(this.svg.style, { position: "absolute", inset: "0", width: "100%", height: "100%", overflow: "visible" });
@@ -114,6 +114,7 @@ export class Labels {
       it.w = it.el.offsetWidth || 80;
       shown.push(it);
     }
+    if (this.compact) return this.updateCompact(shown, r);
     // two columns; within each, keep the anchors' vertical order and push apart overlaps
     for (const left of [true, false]) {
       const col = shown.filter((it) => (it.sx < mid) === left).sort((a, b) => a.sy - b.sy);
@@ -131,6 +132,26 @@ export class Labels {
         it.el.classList.toggle("focus", it.focus);
         it.line.classList.toggle("focus", it.focus);
       }
+    }
+  }
+
+  // small screens: a tag beside each part; the focused one first, those that don't fit are skipped
+  updateCompact(shown, r) {
+    const placed = [];
+    for (const it of [...shown].sort((a, b) => b.focus - a.focus)) {
+      const { sx, sy, w, h } = it, d = 12;
+      it.el.classList.toggle("focus", it.focus);
+      it.line.classList.toggle("focus", it.focus);
+      const spots = [[sx - w / 2, sy - h - d], [sx - w / 2, sy + d], [sx + d, sy - h / 2], [sx - w - d, sy - h / 2]];
+      const clamp = (v, size, max) => Math.min(Math.max(v, 4), max - size - 4);
+      const free = ([x, y]) => placed.every((q) => x > q.x + q.w + 3 || q.x > x + w + 3 || y > q.y + q.h + 3 || q.y > y + h + 3);
+      const spot = spots.map(([x, y]) => [clamp(x, w, r.width), clamp(y, h, r.height)]).find(free);
+      it.el.style.display = it.line.style.display = spot ? "" : "none";
+      if (!spot) continue;
+      const [x, y] = spot;
+      placed.push({ x, y, w, h });
+      it.el.style.transform = `translate(${x}px, ${y}px)`;
+      it.line.setAttribute("d", `M${Math.min(Math.max(sx, x), x + w)},${Math.min(Math.max(sy, y), y + h)} L${sx},${sy}`);
     }
   }
 }

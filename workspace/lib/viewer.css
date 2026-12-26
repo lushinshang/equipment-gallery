@@ -17,6 +17,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .label b { font-weight: 500; }
 .label.illustrative b { color: var(--muted); }
 .label.focus b { color: var(--accent); font-weight: 700; }
+/* 小畫面：標籤貼在零件旁 */
+.compact .label { padding: 0 5px; font-size: 11px; line-height: 1.6; background: rgb(246 248 248 / 0.88); border: 1px solid var(--line); border-radius: 3px; }
+.compact .label.focus { border-color: var(--accent); background: var(--panel); }
 .leader { fill: none; stroke: #6d7c86; stroke-width: 1; }
 .leader.focus { stroke: var(--accent); stroke-width: 1.5; }
 .loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--muted); }
@@ -57,5 +60,7 @@ footer ol { margin: 6px 0; padding-left: 22px; overflow-wrap: anywhere; }
 /* 手機橫屏：第一屏要看得到控制鈕 */
 @media (max-height: 560px) and (orientation: landscape) {
   .stage { height: calc(100dvh - 150px); min-height: 180px; }
-  .controls label { flex: 1 1 150px; }
+  .controls { gap: 8px 10px; }
+  .controls label { flex: 1 1 110px; }
+  input[type="range"] { min-width: 0; }
 }

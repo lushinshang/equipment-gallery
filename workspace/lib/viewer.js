@@ -30,6 +30,7 @@ export async function start(spec, modelUrl) {
   const cut = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0, id: 'cut' });
   const toggle = el('button', { type: 'button', className: 'primary', id: 'toggle', textContent: '全部拆開' });
   const xrayBtn = el('button', { type: 'button', id: 'xray', textContent: '透視外殼', ariaPressed: 'false' });
+  const labelsBtn = el('button', { type: 'button', id: 'labels' });
   const resetBtn = el('button', { type: 'button', id: 'reset', textContent: '重設視角' });
   const hasShell = spec.parts.some((p) => p.shell);
   const card = el('section', { className: 'card', id: 'card', ariaLive: 'polite' });
@@ -38,7 +39,7 @@ export async function start(spec, modelUrl) {
     toggle,
     el('label', { htmlFor: 'explode' }, '分解', slider),
     ...(hasShell ? [el('label', { htmlFor: 'cut' }, '剖面', cut), xrayBtn] : []),
-    resetBtn);
+    labelsBtn, resetBtn);
   const stage = el('div', { className: 'stage' }, canvas, labelLayer, loading);
   document.body.append(
     el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary })),
@@ -100,6 +101,7 @@ export async function start(spec, modelUrl) {
   const tint = new Tint(nodes);
 
   // ---------------------------------------------------------------- 取景
+  let labelsChoice = null; // 使用者按過按鈕才有值；沒按過時，大畫面開、小畫面關
   let explode = 0, target = 0, dirty = true, userMoved = false, selected = null, hovered = null;
   const viewDir = new THREE.Vector3(...toWorld(spec.view)).normalize();
   let fits = [];
@@ -137,7 +139,7 @@ export async function start(spec, modelUrl) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    labelLayer.hidden = NARROW.matches;
+    syncLabels();
     fits = Array.from({ length: STEPS + 1 }, (_, i) => fitAt(i / STEPS));
     orbit.minDistance = span * 0.15;
     orbit.maxDistance = Math.max(...fits.map((f) => f.dist)) * 2.5;
@@ -170,6 +172,14 @@ export async function start(spec, modelUrl) {
     p.label = labels.add(p.nodes[0], p.spec.name + (p.spec.mirror ? ' ×2' : ''));
     if (p.spec.status === 'illustrative') p.label.el.classList.add('illustrative');
   }
+  function syncLabels() {
+    const on = labelsChoice ?? !NARROW.matches;
+    labels.compact = NARROW.matches;
+    labelLayer.hidden = !on;
+    labelLayer.classList.toggle('compact', NARROW.matches);
+    labelsBtn.textContent = on ? '隱藏標籤' : '顯示標籤';
+    dirty = true;
+  }
   const ray = new THREE.Raycaster();
   // 引線指向零件朝鏡頭的那一面；包圍盒中心可能是空的（例如圓管）
   function placeAnchors() {
@@ -192,7 +202,7 @@ export async function start(spec, modelUrl) {
         });
       }
       p.label.anchor.copy(node.worldToLocal(point.clone()));
-      p.label.hidden = !!p.spec.inner && explode < 0.12 && !xray.on && +cut.value === 0;
+      p.label.hidden = !!p.spec.inner && p !== selected && explode < 0.12 && !xray.on && +cut.value === 0;
       p.label.focus = p === selected || p === hovered;
     }
   }
@@ -242,6 +252,7 @@ export async function start(spec, modelUrl) {
     dirty = true;
   });
   xrayBtn.addEventListener('click', () => { xray.set(!xray.on); xrayBtn.setAttribute('aria-pressed', String(xray.on)); dirty = true; });
+  labelsBtn.addEventListener('click', () => { labelsChoice = labelLayer.hidden; syncLabels(); });
   resetBtn.addEventListener('click', () => {
     // 關掉慣性更新一次，清掉拖曳殘留的旋轉量
     orbit.enableDamping = false;
