@@ -1,6 +1,6 @@
 # 裝備分解圖
 
-用瀏覽器把裝備拆開來看的互動 3D 圖鑑。可以拆解、透視外殼、切剖面，點零件會顯示說明與資料來源；F-16V 還能在跑道起降、在空中飛行。
+用瀏覽器把裝備拆開來看的互動 3D 圖鑑。可以拆解、透視外殼、切剖面，點零件會顯示說明與資料來源；F-16V 還能在跑道起降、在空中飛行，Model Y 可以看行駛與充電時電往哪裡流。
 
 **線上版**：<https://lushinshang.github.io/equipment-gallery/>
 
@@ -11,6 +11,7 @@
 | 裝備 | 零件 | 線上頁面 |
 | --- | --- | --- |
 | F-16V Block 70 戰鬥機 | 21 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/f-16v-block70/) |
+| Tesla Model Y（2025 年後） | 24 件，另附 667 項零件清單 | [開啟](https://lushinshang.github.io/equipment-gallery/items/tesla-model-y-2025/) |
 | 康定級飛彈巡防艦 | 21 項裝備 | [開啟](https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html) |
 
 ## 可以做什麼
@@ -22,9 +23,10 @@
 | 顯示／隱藏標籤 | 零件名稱。手機與小視窗預設關閉 |
 | 起飛／略過／降落 | F-16V 滑跑、抬頭，離地後收起落架。降落時主輪先著地，再放下機頭。途中按「略過」直接切到飛行或停放 |
 | 滾轉、減速板、後燃器 | 飛行時才會出現的動作鈕（F-16V） |
+| 行駛、減速回收、充電、開門展示 | Model Y 的情境鈕。光點表示電流方向：橘紅色流出電池，綠色流入電池 |
 | 拖曳、滾輪、點零件 | 旋轉、縮放、看零件說明 |
 
-系統設定「減少動態效果」時，飛機不起伏，雲不移動。按鈕直接切到結果，不播放起降動畫。
+系統設定「減少動態效果」時，飛機不起伏，雲不移動。按鈕直接切到結果，不播放起降動畫。車輛的光點改成靜止的箭頭。
 
 ## 資料可信度
 
@@ -41,6 +43,7 @@
 - 飛行動作為示意：主起落架向前收、前起落架向後收、減速板上下對開（最大 60 度）、襟副翼位置，依 Aircraft Information 對 F-16 系列的說明；滾轉時各舵面的偏轉角度與搭配、動畫速度、火焰外觀為示意。
 - 起降動作參考 F-16 系列資料。進場攻角 11 度與後燃器起飛（軍用推力的滑跑距離超過跑道一半時使用），依美國空軍 AFI 11-2F-16V3（2013 年版）。著地前打開減速板、著地後保持抬頭減速，依美國空軍 F-16C 事故調查報告（2011）。襟副翼最多放下 20 度，依 Aircraft Information。
 - 動畫簡化了進場姿態，直接把 11 度攻角當成機身抬頭角度。起飛抬頭 10 度、起降時間與速度、跑道外觀為示意。
+- Model Y 的長寬高、軸距與前後懸依 Tesla 車主手冊；曲面、內部形狀、車速、光點速度與數量、前後馬達的電力分配、開門角度為示意。零件清單由公開的維修手冊條目整理，不是官方 BOM。本站與 Tesla 無關。
 - F-16V 的外形比例參考早期 F-16 的三視圖，沒有和 Block 70 實機照片比對過。
 
 ## 在本機執行
@@ -53,7 +56,7 @@ docker compose up -d                 # 開啟 http://localhost:5174/
 ./verify.sh f-16v-block70            # 自動驗證
 ```
 
-每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。飛行與動作是選填，寫在 `parts.json` 的 `scene` 與 `motions`。要加起降，再填 `motions.runway`。康定級是較早的作品，有自己的程式與環境，放在 [`kangding/`](./kangding/README.md)：
+每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。飛行與動作是選填，寫在 `parts.json` 的 `scene` 與 `motions`。要加起降，再填 `motions.runway`。車輛情境則填 `drive`，兩者擇一。康定級是較早的作品，有自己的程式與環境，放在 [`kangding/`](./kangding/README.md)：
 
 ```bash
 cd kangding/docker-3d-lab

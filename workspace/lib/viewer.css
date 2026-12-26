@@ -23,6 +23,9 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .playing .labels, .playing .actions button { display: none; }
 .actions button:disabled, #labels:disabled { opacity: 0.5; cursor: default; }
 .actions small { padding: 1px 6px; font-size: 12px; background: rgb(246 248 248 / 0.8); border-radius: 3px; }
+/* 車輛情境：提示文字自己一行，按鈕才不會跳動 */
+.modes p { flex-basis: 100%; margin: 0; text-align: center; }
+.modes small { color: var(--ink); }
 .sky .label { padding: 0 6px; background: rgb(246 248 248 / 0.82); border-radius: 3px; }
 .sky .leader { stroke: #3c4a54; }
 /* 小畫面：標籤貼在零件旁 */
@@ -71,6 +74,7 @@ footer ol { margin: 6px 0; padding-left: 22px; overflow-wrap: anywhere; }
 @media (max-height: 560px) and (orientation: landscape) {
   .stage { height: calc(100dvh - 175px); min-height: 180px; }
   .actions { justify-content: flex-start; }
+  .modes p { flex-basis: auto; }
   .controls { gap: 6px; }
   .controls button { padding: 4px 8px; font-size: 13px; min-width: 0; }
   .controls label { flex: 1 1 96px; gap: 6px; font-size: 13px; }

@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Exploder, Labels, Picker, Section, Tint, Xray, isolateMaterials } from './explode.js';
 import { Flight } from './flight.js';
+import { Drive } from './drive.js';
 import { makeGround } from './runway.js';
 import './viewer.css';
 
@@ -50,7 +51,7 @@ export async function start(spec, modelUrl) {
     el('main', {}, stage, controlsBar, el('aside', {}, card, el('h2', { textContent: '零件' }), list)),
     el('footer', {},
       el('p', { textContent: '依公開資料製作的外觀示意模型，不可作為製造、維修或操作依據。' }),
-      ...(spec.motions ? [el('p', { textContent: spec.motions.note })] : []),
+      ...[spec.motions, spec.drive].filter(Boolean).map((m) => el('p', { textContent: m.note })),
       el('details', {}, el('summary', { textContent: `資料來源（${Object.keys(spec.sources).length}）` }),
         el('ol', {}, ...Object.values(spec.sources).map((s) => el('li', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', textContent: s.title }), `（查閱 ${s.accessed}）`)))),
       el('p', {}, el('a', { href: '../../licenses.txt', textContent: '第三方程式授權' }))));
@@ -106,6 +107,9 @@ export async function start(spec, modelUrl) {
   const ground = flight?.runway ? makeGround(renderer, scene, flight.centre, span, paper) : null;
   if (ground) scene.add(ground);
   if (flight) scene.add(flight.sky);
+  const drive = spec.drive ? new Drive({ root, spec, span, reduced: REDUCED, floor: home.min.y }) : null;
+  if (drive) scene.add(drive.group);
+  const rig = flight ?? drive; // 會改變零件姿勢的東西；拆解前要先歸位
 
   // 剖面沿左右方向切開外殼
   const section = new Section(root, [-1, 0, 0]);
@@ -154,13 +158,13 @@ export async function start(spec, modelUrl) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     syncLabels();
-    flight?.neutral();
+    rig?.neutral();
     fits = Array.from({ length: STEPS + 1 }, (_, i) => fitAt(i / STEPS));
     orbit.minDistance = span * 0.15;
     orbit.maxDistance = Math.max(...fits.map((f) => f.dist)) * 2.5;
     exploder.set(explode);
     frameCamera();
-    if (explode === 0) flight?.pose();
+    if (explode === 0) rig?.pose();
     dirty = true;
   }
   function frameCamera() {
@@ -264,20 +268,22 @@ export async function start(spec, modelUrl) {
 
   // ---------------------------------------------------------------- 操作
   const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
-  slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) flight?.snap(true); apply(); syncToggle(); });
+  slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) rig?.snap(true); apply(); syncToggle(); });
   toggle.addEventListener('click', () => {
     target = target > 0.5 ? 0 : 1;
     if (target && flight?.seq) { flight.finish(); moved = true; }
     syncToggle();
-    if (REDUCED) { flight?.snap(target > 0); explode = target; apply(); }
+    if (REDUCED) { rig?.snap(target > 0); explode = target; apply(); }
     dirty = true;
   });
   cut.addEventListener('input', () => {
     const v = +cut.value;
+    if (v && drive && !drive.isHome) { drive.snap(true); drive.pose(); moved = true; }
     section.set(v === 0 ? null : THREE.MathUtils.lerp(home.max.x, home.min.x, v));
     dirty = true;
   });
-  xrayBtn.addEventListener('click', () => { xray.set(!xray.on); xrayBtn.setAttribute('aria-pressed', String(xray.on)); dirty = true; });
+  const setXray = (on) => { xray.set(on); xrayBtn.setAttribute('aria-pressed', String(on)); dirty = true; };
+  xrayBtn.addEventListener('click', () => { autoXray = false; ownXray = !!drive?.mode; setXray(!xray.on); });
   labelsBtn.addEventListener('click', () => { labelsChoice = labelLayer.hidden; syncLabels(); });
   resetBtn.addEventListener('click', () => {
     // 關掉慣性更新一次，清掉拖曳殘留的旋轉量
@@ -292,8 +298,8 @@ export async function start(spec, modelUrl) {
   orbit.addEventListener('change', () => { dirty = true; });
   function apply() {
     slider.value = explode;
-    flight?.neutral();
-    moved = !!flight;
+    rig?.neutral();
+    moved = !!rig;
     exploder.set(explode);
     frameCamera();
     dirty = true;
@@ -320,6 +326,53 @@ export async function start(spec, modelUrl) {
     actionBar.append(el('small', { textContent: '動作為示意' }));
     flyBtn.addEventListener('click', () => { flight.setFlying(!flight.flying); moved = true; });
   }
+  // 車輛情境：需要看到內部的情境會自動透視，離開時還原；使用者自己按過就照使用者的
+  let autoXray = false, ownXray = false;
+  const modeBar = el('div', { className: 'actions modes' });
+  function syncDrive() {
+    const m = drive.mode;
+    for (const x of drive.modes) x.button.setAttribute('aria-pressed', String(x === m));
+    reverseBtn.hidden = !m?.def.toggle;
+    if (m?.def.toggle) reverseBtn.textContent = m.def.toggle.name;
+    reverseBtn.setAttribute('aria-pressed', String(!!m?.reverse));
+    caption.hidden = !m;
+    if (m) caption.textContent = `${m.reverse ? m.def.toggle.caption : m.def.caption}（示意）`;
+    modeBar.hidden = held();
+    stage.classList.toggle('sky', !!m?.def.speed); // 有路面時標籤加底色
+    if (!m) ownXray = false;
+    if (hasShell && m?.def.xray && !xray.on && !ownXray && m !== lastMode) { setXray(true); autoXray = true; }
+    else if (autoXray && !m?.def.xray) { setXray(false); autoXray = false; }
+    lastMode = m;
+  }
+  const reverseBtn = el('button', { type: 'button', id: 'reverse', onclick: () => { if (drive.mode) drive.mode.reverse = !drive.mode.reverse; moved = true; } });
+  const caption = el('small', { role: 'status' });
+  let lastMode = null, lastDriveState = '';
+  if (drive) {
+    for (const m of drive.modes) {
+      m.button = el('button', { type: 'button', textContent: m.def.name, onclick: () => {
+        drive.press(m);
+        if (+cut.value) { cut.value = 0; section.set(null); }
+        moved = true;
+      } });
+      m.button.dataset.mode = m.def.id;
+      modeBar.append(m.button);
+    }
+    modeBar.append(reverseBtn, el('p', {}, caption));
+    stage.append(modeBar);
+    syncDrive();
+  }
+  function stepDrive(dt) {
+    const h = held(), before = drive.idle(h);
+    if (before && !moved && !drive.live) return;
+    drive.step(dt, h);
+    if (explode === 0) drive.pose();
+    zoom = drive.zoom;
+    const state = [drive.mode?.def.id, drive.mode?.reverse, h].join(',');
+    if (state !== lastDriveState) { syncDrive(); lastDriveState = state; }
+    if (moved || !before) dirty = true; else cruise = true;
+    moved = false;
+  }
+
   let moved = false, lastFlightState = '', zoom = 1;
   function stepFlight(dt) {
     const h = held(), before = flight.idle(h);
@@ -356,7 +409,8 @@ export async function start(spec, modelUrl) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (flight) stepFlight(dt);
-    if (explode !== target && (!flight || explode > 0 || flight.isHome)) {
+    if (drive) stepDrive(dt);
+    if (explode !== target && (!rig || explode > 0 || rig.isHome)) {
       const step = dt / 1.8;
       explode = Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
       apply();
@@ -432,7 +486,7 @@ export async function start(spec, modelUrl) {
     root.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
   };
-  window.__viewer = { THREE, lookFrom, seek, flight, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!flight || flight.idle(held())); } };
+  window.__viewer = { THREE, lookFrom, seek, flight, drive, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
 }
 
 export function fail(error) {

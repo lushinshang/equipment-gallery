@@ -143,6 +143,7 @@ async function run(name, options, desktop) {
   await page.screenshot({ path: `${shots}/${name}_0.png` });
   add('畫面有內容', await contrast(page));
   add('沒有水平捲動', await wide(page));
+  if (!spec.drive && await page.locator('.modes').count()) add('沒有設定情境，就不該有情境鈕', ['出現了情境鈕']);
   if (!spec.motions && await page.locator('#fly').count()) add('沒有設定動作，就不該有飛行鈕', ['出現了飛行鈕']);
   if (spec.motions && !spec.motions.runway) add('飛行鈕文字正確', await page.evaluate(() => document.querySelector('#fly')?.textContent === '飛行' ? [] : ['應顯示「飛行」']));
   // 從預設、對側、後方、下方看；任一方向看得到就算
@@ -766,6 +767,215 @@ async function runLandscape() {
   return [['手機橫屏：第一屏可操作、沒有標籤與捲動問題', errors]];
 }
 
+// ---------------------------------------------------------------- 車輛情境
+// 光點朝哪裡走：和起點零件 → 終點零件的方向比。減少動態時看箭頭方向，一般動態時看實際位移
+function measureFlow({ from, to, dt }) {
+  const V = window.__viewer, { drive } = V, T = V.THREE, out = [];
+  const centre = (id) => { const b = new T.Box3(); for (const n of V.nodes.filter((x) => x.userData.part === id)) b.expandByObject(n, true); return b.getCenter(new T.Vector3()); };
+  const flows = drive.modes.flatMap((m) => m.flows).filter((f) => f.dots.visible && f.def.from === from && f.def.to === to);
+  const aim = centre(to).sub(centre(from)).normalize(), m = new T.Matrix4();
+  const read = (f) => Array.from({ length: f.count }, (_, i) => { f.dots.getMatrixAt(i, m); const p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); m.decompose(p, q, s); return { p, d: new T.Vector3(0, 1, 0).applyQuaternion(q) }; });
+  for (const f of flows) {
+    const a = read(f);
+    if (!dt) { out.push(a.reduce((n, x) => n + x.d.dot(aim), 0) / a.length); continue; }
+    drive.step(dt, false);
+    drive.pose();
+    const moves = read(f).map((x, i) => x.p.sub(a[i].p)).filter((v) => v.length() < 0.2 * f.length); // 去掉從終點繞回起點的那一顆
+    out.push(moves.reduce((n, v) => n + v.dot(aim), 0) / moves.length);
+  }
+  return out;
+}
+const flowsShown = () => window.__viewer.drive.modes.flatMap((m) => m.flows.filter((f) => window.__viewer.drive.group.visible && f.dots.visible && f.dots.material.opacity > 0.5).map(() => m.def.id));
+const roadShown = () => { const d = window.__viewer.drive; return d.group.visible && !!d.road?.visible && d.road.material.uniforms.fade.value > 0.5; };
+const xrayOn = () => window.__viewer.nodes.some((n) => { let on = false; if (n.userData.shell) n.traverse((o) => { if (o.isMesh && [].concat(o.material)[0].opacity < 0.3) on = true; }); return on; });
+const offscreen = () => {
+  const V = window.__viewer, v = new V.THREE.Vector3(), bad = [];
+  for (const n of V.nodes) {
+    const b = new V.THREE.Box3().setFromObject(n, true);
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(V.camera);
+      if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { bad.push(`${n.name} 超出畫面`); break; }
+    }
+  }
+  return bad;
+};
+async function runDrive(name, options) {
+  const { page, errors, context } = await open(name, `${base}/items/${slug}/index.html`, options);
+  const out = [], add = (label, problems) => out.push([`${name}：${label}`, problems]);
+  const { modes } = spec.drive;
+  const show = [], flow = [], move = [], back = [], still = [], ex = [];
+  const tap = async (selector) => { await page.locator(selector).click({ timeout: 5000 }); await settle(page); };
+  const press = (m) => tap(`[data-mode="${m.id}"]`);
+  try {
+    await settle(page);
+    const parked = await page.evaluate(pose), plain = await page.evaluate(readMaterials);
+    const camera = () => page.evaluate(() => [...window.__viewer.camera.position.toArray(), window.__viewer.camera.zoom].map((v) => v.toFixed(4)).join());
+    const start = await camera();
+    const restored = async (at) => {
+      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) back.push(`${at}：零件沒有回到原位`);
+      if ((await page.evaluate(readMaterials)).some((m, i) => m.opacity !== plain[i].opacity)) back.push(`${at}：透視沒有還原`);
+      if (await page.evaluate(roadShown) || (await page.evaluate(flowsShown)).length) back.push(`${at}：道路或光點還在`);
+      if (await camera() !== start) back.push(`${at}：鏡頭沒有回到原位`);
+    };
+    if (await page.evaluate(roadShown) || (await page.evaluate(flowsShown)).length) show.push('停放時就出現道路或光點');
+    for (const m of modes) {
+      await press(m);
+      await page.screenshot({ path: `${shots}/${name}_${m.id}.png` });
+      const box = await page.locator('.stage').boundingBox();
+      for (const b of await page.locator('.modes button:visible, .modes small:visible').all()) { const r = await b.boundingBox(); if (r.x < box.x || r.x + r.width > box.x + box.width || r.y + r.height > box.y + box.height) show.push(`${m.name}：情境鈕超出畫面`); }
+      show.push(...(await wide(page)).map((x) => `${m.name}：${x}`));
+      if (await page.evaluate(roadShown) !== !!m.speed) show.push(`${m.name}：${m.speed ? '沒有' : '不該有'}道路`);
+      const lit = await page.evaluate(flowsShown);
+      if (lit.length !== (m.flows?.length ?? 0) || lit.some((id) => id !== m.id)) show.push(`${m.name}：光點應有 ${m.flows?.length ?? 0} 條，實際 ${lit.join() || '無'}`);
+      if (await page.evaluate((id) => window.__viewer.drive.modes.find((x) => x.def.id === id).flows.some((f) => f.halo?.visible && f.halo.material.opacity > 0.2), m.id) !== !!m.charge) show.push(`${m.name}：充電口亮起的狀態不對`);
+      if (await page.evaluate(xrayOn) !== !!m.xray) show.push(`${m.name}：透視狀態不對`);
+      if (!(await page.locator('.modes small').textContent()).includes(m.caption)) show.push(`${m.name}：沒有顯示說明`);
+      const directions = async (sign, at) => { for (const f of m.flows ?? []) for (const d of await page.evaluate(measureFlow, f)) if (d * sign < 0.2) flow.push(`${at}：${f.from} → ${f.to} 箭頭方向不對（${d.toFixed(2)}）`); };
+      await directions(1, m.name);
+      if (m.toggle) {
+        await tap('#reverse');
+        await directions(-1, m.toggle.name);
+        if (!(await page.locator('.modes small').textContent()).includes(m.toggle.caption)) show.push(`${m.toggle.name}：沒有顯示說明`);
+        await page.screenshot({ path: `${shots}/${name}_${m.id}_reverse.png` });
+        await tap('#reverse');
+      } else if (await page.locator('#reverse').isVisible()) show.push(`${m.name}：不該有反向鈕`);
+      if (m.flows) {
+        const a = await page.locator('.stage').screenshot();
+        await page.waitForTimeout(700);
+        if (!a.equals(await page.locator('.stage').screenshot())) still.push(`${m.name}：減少動態時畫面還在動`);
+      }
+      const now = await page.evaluate(pose), wanted = new Set((m.moves ?? []).map((v) => v.part));
+      const moved = new Set(await page.evaluate(() => window.__viewer.nodes.filter((n) => { let on = false; n.traverse((o) => { if (Math.abs(o.quaternion.w) < 0.9999) on = true; }); return on; }).map((n) => n.name)));
+      for (const n of nodesOf(spec)) if (moved.has(n) !== wanted.has(n.replace(/_[LR]$/, ''))) move.push(`${m.name}：${n} ${moved.has(n) ? '不該動' : '沒有動'}`);
+      if (m.moves) {
+        move.push(...await page.evaluate((ids) => ids.flatMap((id) => {
+          const V = window.__viewer, [l, r] = V.nodes.filter((n) => n.userData.part === id).map((n) => new V.THREE.Box3().setFromObject(n, true));
+          return r && (Math.abs(l.max.x + r.min.x) > 1e-3 || Math.abs(l.max.y - r.max.y) > 1e-3) ? [`${id} 左右不對稱`] : [];
+        }), [...wanted]));
+        move.push(...(await page.evaluate(offscreen)).map((x) => `${m.name}：${x}`));
+      }
+      if (m.moves && !now.some((p, i) => p !== parked[i])) move.push(`${m.name}：姿勢沒有變`);
+      await press(m);
+      await restored(`再按一次「${m.name}」`);
+    }
+    // 直接切換情境，不可留下前一個的東西
+    for (const m of modes) await press(m);
+    const last = modes.at(-1);
+    if ((await page.evaluate(flowsShown)).some((id) => id !== last.id) || await page.evaluate(roadShown) !== !!last.speed || await page.evaluate(xrayOn) !== !!last.xray) back.push('切換情境後，前一個的道路、光點或透視還在');
+    await press(last);
+    await restored('連續切換後停放');
+    // 使用者自己打開的透視，離開情境後要留著
+    await tap('#xray');
+    for (const m of modes) await press(m);
+    await press(last);
+    if (!await page.evaluate(xrayOn)) back.push('使用者開的透視被情境關掉');
+    await tap('#xray');
+    // 情境中自己關掉的透視，換情境也不可再自動打開；停放後才恢復自動
+    const auto = modes.filter((m) => m.xray);
+    if (auto.length) {
+      await press(auto[0]);
+      await tap('#xray');
+      for (const m of modes.filter((x) => x !== auto[0])) { await press(m); if (await page.evaluate(xrayOn)) back.push(`使用者關掉的透視，進入「${m.name}」又被打開`); }
+      await press(auto[0]);
+      await press(auto[0]);
+      await press(auto[0]);
+      if (!await page.evaluate(xrayOn)) back.push('停放後再進入，沒有恢復自動透視');
+      await press(auto[0]);
+      await restored('關掉透視後停放');
+    }
+    // 反向時離開再進入，要從正向開始
+    const two = modes.find((m) => m.toggle);
+    if (two) {
+      await press(two);
+      await tap('#reverse');
+      await page.evaluate((id) => { const b = document.querySelector(`[data-mode="${id}"]`); b.click(); document.querySelector('#reverse').click(); b.click(); }, two.id);
+      await settle(page);
+      if (await page.locator('#reverse').getAttribute('aria-pressed') !== 'false') back.push(`${two.name}：再次進入沒有從正向開始`);
+      await press(two);
+      await restored('反向中離開後停放');
+    }
+    for (const m of modes) {
+      await press(m);
+      await setRange(page, '#explode', 1);
+      ex.push(...(await page.evaluate(measureOverlap)).map((x) => `${m.name}：${x}`));
+      const points = await page.evaluate(findClickPoints);
+      ex.push(...spec.parts.filter((p) => !points[p.id]).map((p) => `${m.name}：${p.name} 點不到`));
+      if (await page.locator('.modes').isVisible()) ex.push(`${m.name}：拆開時情境鈕還在`);
+      await setRange(page, '#explode', 0);
+      await restored(`${m.name}中拆開再收回`);
+      if (spec.parts.some((p) => p.shell)) {
+        await press(m);
+        await setRange(page, '#cut', 0.5);
+        if ((await page.evaluate(pose)).some((p, i) => p !== parked[i]) || await page.evaluate(roadShown)) ex.push(`${m.name}：切剖面時沒有先停放`);
+        await press(m);
+        if (await page.locator('#cut').inputValue() !== '0') ex.push(`${m.name}：進入情境時剖面沒有歸零`);
+        await press(m);
+        await restored(`${m.name}中切剖面後停放`);
+      }
+    }
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  add('道路、光點、透視、說明與按鈕正確', show);
+  add('箭頭方向正確，反向時相反', flow);
+  add('只有該動的零件會動，左右對稱且在畫面內', move);
+  add('減少動態時畫面靜止', still);
+  add('情境中拆開或切剖面：先停放，零件不重疊、都點得到', ex);
+  add('離開情境後完全還原', back);
+  add('情境過程沒有錯誤訊息', errors);
+  await context.close();
+  return out;
+}
+// 一般動態：輪子往前滾、光點真的在走、中途拆開會先停放
+async function runDriveMotion() {
+  const { page, errors, context } = await open('情境動態', `${base}/items/${slug}/index.html`, { viewport: { width: 640, height: 600 }, reducedMotion: 'no-preference' });
+  const bad = [];
+  const until = (fn, arg, what) => page.waitForFunction(fn, arg, { timeout: 25000, polling: 100 }).catch(() => bad.push(what));
+  const press = async (m) => { await page.locator(`[data-mode="${m.id}"]`).click(); await until(() => window.__viewer.settled, null, `${m.name}：沒有進入`); };
+  try {
+    await settle(page);
+    const parked = await page.evaluate(pose);
+    for (const m of spec.drive.modes) {
+      await press(m);
+      const roll = await page.evaluate(() => {
+        const { THREE, drive } = window.__viewer, before = drive.wheels.map((w) => w.item.node.quaternion.clone()), road = drive.road?.material.uniforms.travel.value;
+        drive.step(0.02, false);
+        drive.pose();
+        // 輪子頂端往前走，才是往前滾
+        const top = drive.wheels.map((w, i) => new THREE.Vector3(0, 1, 0).applyQuaternion(w.item.node.quaternion.clone().multiply(before[i].invert())).z * w.radius);
+        return { top, road: (drive.road?.material.uniforms.travel.value ?? 0) - (road ?? 0) };
+      });
+      if (m.speed && (roll.top.some((v) => v <= 1e-3) || roll.road <= 0)) bad.push(`${m.name}：輪子沒有往前滾，或路面沒有動`);
+      if (m.speed && roll.top.some((v) => Math.abs(v / roll.road - 1) > 0.1)) bad.push(`${m.name}：輪子和路面的速度對不上`);
+      if (!m.speed && roll.top.some((v) => Math.abs(v) > 1e-6)) bad.push(`${m.name}：輪子不該轉`);
+      const run = async (sign, at) => { for (const f of m.flows ?? []) for (const d of await page.evaluate(measureFlow, { ...f, dt: 0.03 })) if (d * sign <= 1e-4) bad.push(`${at}：${f.from} → ${f.to} 光點方向不對（${d.toFixed(4)}）`); };
+      await run(1, m.name);
+      if (m.toggle) {
+        await page.locator('#reverse').click();
+        await until(() => window.__viewer.drive.mode.dir === -1, null, `${m.toggle.name}：光點沒有換方向`);
+        await run(-1, m.toggle.name);
+      }
+      if (m.flows) {
+        const a = await page.locator('.stage').screenshot();
+        await page.waitForTimeout(700);
+        if (a.equals(await page.locator('.stage').screenshot())) bad.push(`${m.name}：畫面沒有動`);
+      }
+      await page.locator('#toggle').click();
+      const opening = await page.waitForFunction(() => window.__viewer.explode > 0 && { home: window.__viewer.drive.isHome }, null, { timeout: 25000 }).then((h) => h.jsonValue()).catch(() => null);
+      if (!opening?.home) bad.push(`${m.name}：還沒停放好就開始拆`);
+      await until(() => window.__viewer.explode === 1, null, `${m.name}：中途按拆開，沒有拆開`);
+      bad.push(...(await page.evaluate(measureOverlap)).map((x) => `${m.name}：${x}`));
+      await page.locator('#toggle').click();
+      await until(() => window.__viewer.explode === 0 && window.__viewer.settled, null, `${m.name}：沒有收回`);
+      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) bad.push(`${m.name}：收回後零件沒有回到原位`);
+      await press(m);
+      await page.locator(`[data-mode="${m.id}"]`).click();
+      await until(() => window.__viewer.settled && window.__viewer.drive.isHome, null, `${m.name}：停放後沒有靜止`);
+      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) bad.push(`${m.name}：停放後零件沒有回到原位`);
+    }
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  await context.close();
+  return [['情境動態：輪子與光點方向正確、中途可拆開、停放後還原', [...bad, ...errors]]];
+}
+
 async function runLicense() {
   const text = await fetch(`${base}/licenses.txt`).then((r) => (r.ok ? r.text() : ''));
   return [['網站附上第三方授權全文', ['open-3d-skills', 'three.js', 'meshoptimizer', 'Permission is hereby granted'].filter((s) => !text.includes(s)).map((s) => `licenses.txt 缺「${s}」`)]];
@@ -799,6 +1009,12 @@ const jobs = {
     'flight-phone': () => runFlight('飛行手機', { viewport: { width: 390, height: 844 }, ...phone }),
     'flight-landscape': () => runFlight('飛行橫屏', { viewport: { width: 844, height: 390 }, ...phone }),
     'flight-motion': runFlightMotion,
+  } : {}),
+  ...(spec.drive ? {
+    drive: () => runDrive('情境', { viewport: { width: 1280, height: 720 } }),
+    'drive-phone': () => runDrive('情境手機', { viewport: { width: 390, height: 844 }, ...phone }),
+    'drive-landscape': () => runDrive('情境橫屏', { viewport: { width: 844, height: 390 }, ...phone }),
+    'drive-motion': runDriveMotion,
   } : {}),
   ...(spec.motions?.runway ? {
     runway: () => runRunway('runway', { viewport: { width: 1280, height: 720 } }),

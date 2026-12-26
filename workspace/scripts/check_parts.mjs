@@ -2,6 +2,34 @@
 // --draft：使用者還沒確認零件表時使用，不要求 confirmed。
 import { readFileSync } from 'node:fs';
 
+// drive：車輛情境（行駛、能量流、開門）
+function checkDrive({ drive, motions }, { need, seen, sources, used }) {
+  need(!motions, 'drive 與 motions 只能擇一');
+  const { note, lane, wheels = [], modes = [] } = drive ?? {};
+  const point = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+  need(note, 'drive 缺 note（哪些有來源、哪些是示意）');
+  need(lane === undefined || lane > 0, 'drive.lane 要是大於 0 的車道寬（公尺）');
+  for (const w of wheels) need(seen.has(w.part) && w.radius > 0, `drive.wheels 裡的 ${w.part}：零件不存在，或缺 radius`);
+  need(modes.length > 0, 'drive.modes 至少一個情境');
+  const ids = new Set();
+  for (const m of modes) {
+    const at = `情境 ${m.id ?? '?'}`;
+    need(/^[a-z][a-z0-9-]*$/.test(m.id ?? '') && !ids.has(m.id) && m.name && m.caption, `${at}：id（小寫、不重複）、name、caption 都要填`);
+    ids.add(m.id);
+    need(m.flows?.length || m.moves?.length || m.speed, `${at}：要有 flows、moves 或 speed`);
+    need(m.speed === undefined || (m.speed > 0 && wheels.length > 0), `${at}：speed 要大於 0，並填 drive.wheels`);
+    need(m.zoom === undefined || (m.zoom >= 0.3 && m.zoom <= 1), `${at}：zoom 要在 0.3 到 1 之間`);
+    need(!m.toggle || (m.toggle.name && m.toggle.caption && m.flows?.length), `${at}：toggle 要有 name、caption，而且情境要有 flows`);
+    for (const f of m.flows ?? []) {
+      need(seen.has(f.from) && seen.has(f.to), `${at}：能量流 ${f.from} → ${f.to} 指到不存在的零件`);
+      need(Array.isArray(f.path) && f.path.length > 1 && f.path.every(point), `${at}：能量流的 path 要有兩個以上的 [前, 左, 上]`);
+    }
+    for (const v of m.moves ?? []) need(seen.has(v.part) && Number.isFinite(v.angle), `${at}：${v.part} 不存在，或 angle 不是數字`);
+    need(m.sources?.length, `${at}：至少要有一個來源`);
+    for (const id of m.sources ?? []) { need(Object.hasOwn(sources, id), `${at}：來源 ${id} 不在 sources 裡`); used.add(id); }
+  }
+}
+
 export function checkParts(spec, { draft = false } = {}) {
   const errors = [];
   const need = (ok, msg) => ok || errors.push(msg);
@@ -64,6 +92,7 @@ export function checkParts(spec, { draft = false } = {}) {
       }
     }
   }
+  if (spec.drive !== undefined) checkDrive(spec, { need, seen, sources, used });
   for (const id of Object.keys(sources)) need(used.has(id), `來源 ${id} 沒有任何零件引用`);
   return errors;
 }
