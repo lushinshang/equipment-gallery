@@ -5,6 +5,7 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, sta
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { DURATION } from '../lib/timeline.js';
 import { checkParts, nodesOf } from './check_parts.mjs';
 
 const slug = process.argv[2];
@@ -173,6 +174,7 @@ async function run(name, options, desktop) {
   }
   add('第一屏的連結可以跳到資料來源', jump);
   if (!spec.drive && await page.locator('.modes').count()) add('沒有設定情境，就不該有情境鈕', ['出現了情境鈕']);
+  if (!spec.launch && await page.locator('.launch').count()) add('沒有設定發射，就不該有發射鈕', ['出現了發射鈕']);
   if (!spec.motions && await page.locator('#fly').count()) add('沒有設定動作，就不該有飛行鈕', ['出現了飛行鈕']);
   if (spec.motions && !spec.motions.runway) add('飛行鈕文字正確', await page.evaluate(() => document.querySelector('#fly')?.textContent === '飛行' ? [] : ['應顯示「飛行」']));
   // 從預設、對側、後方、下方看；任一方向看得到就算
@@ -1005,6 +1007,336 @@ async function runDriveMotion() {
   return [['情境動態：輪子與光點方向正確、中途可拆開、停放後還原', [...bad, ...errors]]];
 }
 
+// ---------------------------------------------------------------- 火箭發射與回收
+// 逐格擺姿勢，量實際的三角面：火焰先後、有沒有穿過塔與塔臂、最後是不是真的托住
+function measureLaunch({ def, duration }) {
+  const V = window.__viewer, { launch } = V, T = V.THREE, bad = [], box = new T.Box3(), v = new T.Vector3();
+  const nodesOf = (ids) => V.nodes.filter((n) => ids.includes(n.userData.part));
+  const rocket = { booster: nodesOf(def.booster.parts), ship: nodesOf(def.ship.parts) };
+  const ground = V.nodes.filter((n) => ![...def.booster.parts, ...def.ship.parts].includes(n.userData.part));
+  const arms = V.nodes.find((n) => n.name === def.tower.arms), sides = ['Left', 'Right'].map((c) => arms.getObjectByName(`${arms.name}__${c}`));
+  const meshes = (n) => { const out = []; n.traverse((o) => o.isMesh && out.push(o)); return out; };
+  // 只取落在 region 內的三角面（世界座標，每面 9 個數）
+  function faces(mesh, region, lift = 0) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!box.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld).translate(v.set(0, lift, 0)).intersectsBox(region)) return [];
+    const pos = mesh.geometry.attributes.position, idx = mesh.geometry.index, n = idx ? idx.count : pos.count, pts = new Float32Array(pos.count * 3), out = [];
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld); pts.set([v.x, v.y + lift, v.z], i * 3); }
+    for (let i = 0; i < n; i += 3) {
+      const t = [];
+      for (let k = 0; k < 3; k++) { const j = (idx ? idx.getX(i + k) : i + k) * 3; t.push(pts[j], pts[j + 1], pts[j + 2]); }
+      let hit = true;
+      for (let k = 0; k < 3; k++) { const a = Math.min(t[k], t[k + 3], t[k + 6]), b = Math.max(t[k], t[k + 3], t[k + 6]); t.push(a, b); if (b < region.min.getComponent(k) || a > region.max.getComponent(k)) hit = false; }
+      if (hit) out.push(t);
+    }
+    return out;
+  }
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), o = new T.Vector3(), d = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), h = new T.Vector3(), q = new T.Vector3();
+  function edgeHits(s, t) { // s 的任一邊穿過 t
+    a.fromArray(t, 0); e1.fromArray(t, 3).sub(a); e2.fromArray(t, 6).sub(a);
+    for (let k = 0; k < 3; k++) {
+      o.fromArray(s, k * 3); d.fromArray(s, ((k + 1) % 3) * 3).sub(o);
+      h.crossVectors(d, e2);
+      const det = e1.dot(h);
+      if (Math.abs(det) < 1e-9) continue;
+      b.subVectors(o, a);
+      const u = b.dot(h) / det;
+      if (u < 0 || u > 1) continue;
+      q.crossVectors(b, e1);
+      const w = d.dot(q) / det, z = e2.dot(q) / det;
+      if (w >= 0 && u + w <= 1 && z >= 0 && z <= 1) return true;
+    }
+    return false;
+  }
+  function touches(group, body, lift = 0) {
+    for (const x of group.flatMap(meshes)) for (const n of body) {
+      const region = new T.Box3().setFromObject(n), mine = faces(x, region, lift);
+      if (!mine.length) continue;
+      const near = new T.Box3().setFromObject(x).translate(new T.Vector3(0, lift, 0));
+      for (const y of meshes(n)) for (const t of faces(y, near)) for (const s of mine) {
+        if (s[9] > t[10] || t[9] > s[10] || s[11] > t[12] || t[11] > s[12] || s[13] > t[14] || t[13] > s[14]) continue;
+        if (edgeHits(s, t) || edgeHits(t, s)) return n.name;
+      }
+    }
+    return null;
+  }
+  const burning = (name) => launch.group.visible && launch.fire[name].group.visible && launch.fire[name].power.array.some((p) => p > 0.5);
+  const count = (name) => (launch.fire[name].group.visible ? launch.fire[name].power.array.reduce((n, p) => n + (p > 0.5), 0) : 0);
+  const axis = (name) => { const n = rocket[name][0], { home } = launch.items.find((i) => i.node === n); return { at: new T.Vector3(0, def[name].ref, 0).sub(home).applyQuaternion(n.quaternion).add(n.position), up: new T.Vector3(0, 1, 0).applyQuaternion(n.quaternion) }; };
+  const at = (mode, t) => V.seek(mode, t);
+  const range = (mode, from = 0) => Array.from({ length: Math.round((duration[mode] - from) * 10) + 1 }, (_, i) => from + i / 10);
+
+  // 起飛：點火 → 加注臂已轉開 → 離台
+  at('takeoff', 0);
+  const pad = axis('booster').at.y, qd = ground.find((n) => n.name === def.tower.umbilical.part);
+  let fire = null, off = null;
+  for (const t of range('takeoff')) {
+    at('takeoff', t);
+    if (fire === null && burning('booster')) fire = t;
+    if (off === null && axis('booster').at.y > pad + 1e-3) {
+      off = t;
+      if (count('booster') !== launch.fire.booster.spots.length) bad.push(`離台時只點了 ${count('booster')} 具引擎`);
+      if (Math.abs(qd.quaternion.w) > 0.999) bad.push('離台時加注臂還沒轉開');
+    }
+    if (Math.abs(axis('ship').at.y - axis('booster').at.y - (def.ship.ref - def.booster.ref)) > 1e-3) bad.push(`起飛 ${t} 秒：兩段沒有連在一起`);
+    const hit = off !== null && touches(ground, [...rocket.booster, ...rocket.ship]);
+    if (hit) bad.push(`起飛 ${t} 秒：${hit} 撞到地面設備`);
+  }
+  if (fire === null || off === null || fire >= off) bad.push(`起飛：火焰 ${fire} 秒，離台 ${off} 秒，順序不對`);
+  // 熱分離：上段先點火，兩段才拉開；推進器翻轉
+  let light = null, apart = null;
+  const turn = [];
+  for (const t of range('staging')) {
+    at('staging', t);
+    const s = axis('ship'), r = axis('booster');
+    if (light === null && burning('ship')) light = t;
+    if (apart === null && s.at.distanceTo(r.at) > def.ship.ref - def.booster.ref + 1e-2) apart = t;
+    turn.push(s.up.angleTo(r.up) * 180 / Math.PI);
+    if (s.at.distanceTo(r.at) < def.ship.ref - def.booster.ref - 1e-2) bad.push(`熱分離 ${t} 秒：兩段互相穿過`);
+  }
+  if (light === null || apart === null || light >= apart) bad.push(`熱分離：上段點火 ${light} 秒，拉開 ${apart} 秒，順序不對`);
+  if (Math.max(...turn) < 120) bad.push('熱分離：推進器沒有翻轉');
+  // 上段翻正時，尾焰不可掃到發射塔
+  const mast = new T.Box3().setFromObject(ground.find((n) => n.name === def.tower.parts[0]));
+  for (const t of range('ship-catch')) {
+    at('ship-catch', t);
+    const { plume, group } = launch.fire.ship;
+    if (!group.visible) continue;
+    plume.updateWorldMatrix(true, false);
+    for (let k = 0; k <= 0.9; k += 0.1) if (mast.containsPoint(plume.localToWorld(v.set(0, -k * plume.material.uniforms.len.value, 0)))) { bad.push(`上段夾回 ${t} 秒：尾焰掃到發射塔`); break; }
+  }
+  // 夾回：全程不穿模；最後兩支塔臂都托住；引擎關機
+  for (const [mode, name] of [['booster-catch', 'booster'], ['ship-catch', 'ship']]) {
+    const other = name === 'ship' ? 'booster' : 'ship', lit = [];
+    let last = Infinity;
+    for (const t of range(mode)) {
+      at(mode, t);
+      if (rocket[other].some((n) => n.visible)) { bad.push(`${mode} ${t} 秒：另一段火箭還在畫面上`); break; }
+      lit.push(count(name));
+      const y = axis(name).at.y;
+      if (y > last + 1e-3) bad.push(`${mode} ${t} 秒：下降途中往上跳`);
+      last = y;
+      // 托住後塔臂和夾取點剛好貼著，往下移 1 公分再量，才分得出貼著和穿過
+      const hit = touches(ground.filter((n) => n !== arms), rocket[name]) ?? touches([arms], rocket[name], -0.01);
+      if (hit) bad.push(`${mode} ${t} 秒：${hit} 穿過塔或塔臂`);
+    }
+    if (lit.some((n, i) => i > lit.indexOf(Math.max(...lit)) && n > lit[i - 1])) bad.push(`${mode}：引擎數應該一路減少`);
+    if (count(name)) bad.push(`${mode}：夾住後引擎沒有關`);
+    if (axis(name).up.y < 0.9999) bad.push(`${mode}：夾住時沒有直立`);
+    sides.forEach((s, i) => { if (!touches([s], rocket[name], 0.02)) bad.push(`${mode}：${i ? '右' : '左'}塔臂沒有托住`); });
+  }
+  at(null);
+  return bad;
+}
+// 完整飛行：用固定步長快轉，記下實際播放的順序
+function playFull() {
+  const { launch } = window.__viewer, seen = [], bad = [];
+  launch.go(launch.modes.find((m) => m.def.id === 'full'));
+  for (let i = 0; i < 2000 && !launch.idle(false); i++) {
+    launch.step(0.05, false);
+    launch.pose();
+    const s = launch.sample;
+    if (!s) continue;
+    if (seen.at(-1) !== s.scene) { seen.push(s.scene); if (seen.length > 1 && launch.cover < 0.9) bad.push(`切到 ${s.scene ?? '字卡'} 時畫面沒有淡出`); }
+    if (s.scene === 'ship-catch' && launch.items.some((x) => x.body === 'booster' && x.node.visible)) bad.push('上段回來時，推進器還在塔臂上');
+  }
+  launch.snap(true);
+  launch.pose();
+  const want = ['takeoff', 'staging', 'booster-catch', null, 'ship-catch'];
+  if (seen.join() !== want.join()) bad.push(`播放順序是 ${seen.map((x) => x ?? '字卡').join(' → ')}`);
+  return [...new Set(bad)];
+}
+const launchHome = () => { const V = window.__viewer; return !V.launch.group.visible && V.launch.isHome && getComputedStyle(V.canvas).opacity === '1'; };
+const cameraState = () => { const V = window.__viewer; return [...V.camera.position.toArray(), ...V.orbit.target.toArray(), V.camera.zoom].map((v) => v.toFixed(3)).join(); };
+// 至少一段火箭整支都在畫面內
+const rocketInView = () => {
+  const V = window.__viewer, v = new V.THREE.Vector3(), { launch } = V;
+  return ['booster', 'ship'].some((name) => {
+    const nodes = launch.items.filter((x) => x.body === name && x.node.visible).map((x) => x.node);
+    return nodes.length && nodes.every((n) => { const b = new V.THREE.Box3().setFromObject(n); return [0, 1, 2, 3, 4, 5, 6, 7].every((i) => { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(V.camera); return Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; }); });
+  });
+};
+// 停放時模型不可被發射鈕蓋住
+const underBar = () => {
+  const V = window.__viewer, v = new V.THREE.Vector3(), stage = V.canvas.getBoundingClientRect(), bar = Math.max(...[...document.querySelectorAll('.launch button')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().bottom));
+  let top = Infinity;
+  for (const n of V.nodes) { const b = new V.THREE.Box3().setFromObject(n); for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(V.camera); top = Math.min(top, stage.top + (1 - v.y) / 2 * stage.height); } }
+  return top < bar ? [`模型頂端 ${top.toFixed(0)}，按鈕底部 ${bar.toFixed(0)}，模型被蓋住`] : [];
+};
+// 畫面上亮橘色像素的比例：火焰是不是真的看得到
+async function flamePixels(page) {
+  const shot = (await page.locator('.stage').screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const { data: p } = g.getImageData(0, 0, c.width, c.height);
+    let n = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i] > 235 && p[i] - p[i + 2] > 60) n++;
+    return n / (c.width * c.height);
+  }, shot);
+}
+// 減少動態：一步一張靜止畫面
+async function runLaunch(name, options, full) {
+  const { page, errors, context } = await open(name, `${base}/items/${slug}/index.html`, options);
+  const out = [], add = (label, problems) => out.push([`${name}：${label}`, problems]);
+  const { modes } = spec.launch, show = [], still = [], back = [], ex = [];
+  const tap = async (selector) => { await page.locator(selector).click({ timeout: 5000 }); await settle(page); };
+  const press = (m) => tap(`[data-mode="${m.id}"]`);
+  try {
+    await settle(page);
+    show.push(...(await page.evaluate(underBar)).map((x) => `停放：${x}`));
+    const parked = await page.evaluate(pose), start = await page.evaluate(cameraState);
+    const restored = async (at) => {
+      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) back.push(`${at}：零件沒有回到原位`);
+      if (!await page.evaluate(launchHome)) back.push(`${at}：天空或火焰還在`);
+      if (await page.evaluate(cameraState) !== start) back.push(`${at}：鏡頭沒有回到原位`);
+    };
+    const all = modes.flatMap((m) => m.steps ?? []), card = modes.find((m) => m.card)?.card;
+    for (const m of modes) {
+      const steps = m.steps ?? [...all.slice(0, -modes.find((x) => x.id === 'ship-catch').steps.length), card, ...modes.find((x) => x.id === 'ship-catch').steps];
+      await press(m);
+      for (const [i, s] of steps.entries()) {
+        const text = await page.locator('.subtitle').textContent(), at = `${m.name} 第 ${i + 1} 步`;
+        if (!text.includes(s.text) || !text.includes(s.time)) show.push(`${at}：字幕是「${text}」`);
+        const boxes = await page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; return { stage: r(document.querySelector('.stage')), bits: [...document.querySelectorAll('.launch button, .subtitle')].filter((e) => e.offsetParent).map((e) => [e.textContent, r(e)]) }; });
+        for (const [label, b] of boxes.bits) if (b[0] < boxes.stage[0] || b[1] < boxes.stage[1] || b[2] > boxes.stage[2] || b[3] > boxes.stage[3]) show.push(`${at}：「${label}」超出畫面`);
+        boxes.bits.forEach(([p, b], j) => boxes.bits.slice(j + 1).forEach(([q, c]) => { if (b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) show.push(`${at}：「${p}」與「${q}」重疊`); }));
+        if (m.id === 'takeoff' && i === 1) { const n = await flamePixels(page); if (n < 1e-4) show.push(`${at}：引擎點火了，畫面上卻看不到火焰`); }
+        if (s !== card && !await page.evaluate(rocketInView)) show.push(`${at}：沒有一段火箭完整在畫面內`);
+        if (m.id !== 'full') {
+          await page.screenshot({ path: `${shots}/${name}_${m.id}_${i + 1}.png` });
+          if (full && i === 0) { const a = await page.locator('.stage').screenshot(); await page.waitForTimeout(500); if (!a.equals(await page.locator('.stage').screenshot())) still.push(`${at}：減少動態時畫面還在動`); }
+        }
+        await tap('#next');
+      }
+      await restored(`${m.name}走完`);
+      show.push(...(await wide(page)).map((x) => `${m.name}：${x}`));
+      if (!full) continue;
+      await press(m);
+      await press(m);
+      await restored(`再按一次「${m.name}」`);
+      await press(m);
+      await tap('#next');
+      await setRange(page, '#explode', 1);
+      ex.push(...(await page.evaluate(measureOverlap)).map((x) => `${m.name}：${x}`));
+      const points = await page.evaluate(findClickPoints);
+      ex.push(...spec.parts.filter((p) => !points[p.id]).map((p) => `${m.name}：${p.name} 點不到`));
+      if (await page.locator('.launch').isVisible()) ex.push(`${m.name}：拆開時發射鈕還在`);
+      await setRange(page, '#explode', 0);
+      await restored(`${m.name}中拆開再收回`);
+      if (!spec.parts.some((p) => p.shell)) continue;
+      await press(m);
+      await setRange(page, '#cut', 0.5);
+      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i]) || !await page.evaluate(launchHome)) ex.push(`${m.name}：切剖面時沒有先歸位`);
+      await press(m);
+      if (await page.locator('#cut').inputValue() !== '0') ex.push(`${m.name}：進入情境時剖面沒有歸零`);
+      await press(m);
+      await restored(`${m.name}中切剖面後歸位`);
+    }
+    if (full) {
+      await press(modes[0]);
+      for (const m of modes.slice(1)) await press(m);
+      await press(modes.at(-1));
+      await restored('連續切換後歸位');
+    }
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  add('每一步的字幕、按鈕與取景正確', show);
+  if (full) { add('減少動態時畫面靜止', still); add('情境中拆開或切剖面：先歸位，零件不重疊、都點得到', ex); }
+  add('離開後完全還原', back);
+  add('過程沒有錯誤訊息', errors);
+  await context.close();
+  return out;
+}
+async function runLaunchPath() {
+  const { page, errors, context } = await open('發射動作', `${base}/items/${slug}/index.html`, { viewport: { width: 320, height: 480 }, reducedMotion: 'no-preference' });
+  await settle(page);
+  const path = await page.evaluate(measureLaunch, { def: spec.launch, duration: DURATION }), order = await page.evaluate(playFull);
+  await context.close();
+  return [['發射動作：點火、離台、熱分離的先後正確，不穿模，最後兩側都托住', path], ['發射動作：完整飛行依序播放，上段回來前塔臂已清空', order], ['發射動作：沒有錯誤訊息', errors]];
+}
+// 一般動態：真的按按鈕播放，中途拆開會先歸位，播完停在最後一格
+async function runLaunchMotion() {
+  const { page, errors, context } = await open('發射動態', `${base}/items/${slug}/index.html`, { viewport: { width: 420, height: 480 }, reducedMotion: 'no-preference' });
+  const bad = [];
+  const until = (fn, arg, what, timeout = 40000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).catch(() => bad.push(what));
+  try {
+    await settle(page);
+    const parked = await page.evaluate(pose), start = await page.evaluate(cameraState), [first] = spec.launch.modes, button = page.locator(`[data-mode="${first.id}"]`);
+    const home = async (at) => {
+      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) bad.push(`${at}：零件沒有回到原位`);
+      if (await page.evaluate(cameraState) !== start) bad.push(`${at}：鏡頭沒有回到原位`);
+    };
+    await button.click();
+    await until(() => window.__viewer.launch.t > 1, null, `${first.name}：沒有開始播放`);
+    if (await page.locator('#next').isVisible()) bad.push('一般動態不該有「下一步」');
+    await page.locator('#toggle').click();
+    const opening = await page.waitForFunction(() => window.__viewer.explode > 0 && { home: window.__viewer.launch.isHome && !window.__viewer.launch.group.visible }, null, { timeout: 25000 }).then((h) => h.jsonValue()).catch(() => null);
+    if (!opening?.home) bad.push('還沒歸位就開始拆');
+    await until(() => window.__viewer.explode === 1 && window.__viewer.settled, null, '播放中按拆開，沒有拆開');
+    bad.push(...await page.evaluate(measureOverlap));
+    await page.locator('#toggle').click();
+    await until(() => window.__viewer.explode === 0 && window.__viewer.settled, null, '沒有收回');
+    await home('播放中拆開再收回');
+    await button.click();
+    await until(() => window.__viewer.launch.t > 1, null, `${first.name}：收回後沒有再播放`);
+    const drag = (v) => page.locator('#explode').evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); return window.__viewer.launch.isHome; }, v);
+    if (!await drag(1)) bad.push('播放中拉分解滑桿，沒有立刻歸位');
+    await until(() => window.__viewer.settled, null, '拉滑桿後沒有靜止');
+    bad.push(...await page.evaluate(measureOverlap));
+    await drag(0);
+    await until(() => window.__viewer.settled, null, '滑桿歸零後沒有靜止');
+    await home('播放中拉滑桿再收回');
+    await button.click();
+    await until(() => window.__viewer.launch.mode && window.__viewer.settled, null, `${first.name}：沒有播完`, 90000);
+    const end = await page.evaluate(() => [window.__viewer.launch.t, window.__viewer.launch.duration]);
+    if (end[0] !== end[1]) bad.push(`${first.name}：停在 ${end[0]} 秒，應為 ${end[1]} 秒`);
+    await button.click();
+    await until(() => window.__viewer.launch.isHome && window.__viewer.settled, null, `${first.name}：再按一次沒有離開`);
+    await home('播完離開');
+    // 甩動視角後馬上離開：回到原本的視角，而且不再轉
+    const box = await page.locator('canvas').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    await button.click();
+    await until(() => window.__viewer.launch.t > 0.5, null, `${first.name}：第三次沒有播放`);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 90, cy + 5, { steps: 3 });
+    await page.mouse.up();
+    await page.locator('#explode').evaluate((e) => { for (const v of [0.01, 0]) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
+    await until(() => window.__viewer.settled, null, '甩動後離開沒有靜止');
+    await page.waitForTimeout(600);
+    await home('甩動視角後離開');
+    // 換場途中改變主意，以最後按的為準
+    const [, second] = spec.launch.modes;
+    const picked = await page.evaluate(([a, b]) => { const { launch } = window.__viewer, [x, y] = [a, b].map((id) => launch.modes.find((m) => m.def.id === id)); launch.press(x); launch.enter(); launch.press(y); launch.press(x); const id = launch.pending?.def.id ?? null; launch.snap(true); return id; }, [first.id, second.id]);
+    if (picked !== first.id) bad.push('換場途中再按回原本的情境，卻離開了');
+    // 播放中轉向：保留使用者轉過的方向；離開後和重新載入同尺寸的取景相同
+    await page.evaluate(() => { window.__viewer.launch.pending = undefined; });
+    await button.click();
+    await until(() => window.__viewer.launch.t > 0.5, null, `${first.name}：第四次沒有播放`);
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 60, cy, { steps: 3 });
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+    const heading = () => page.evaluate(() => { const { camera, orbit } = window.__viewer; return Math.atan2(camera.position.x - orbit.target.x, camera.position.z - orbit.target.z); });
+    const was = await heading();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(800);
+    if (Math.abs(await heading() - was) > 0.03) bad.push('播放中改變視窗大小，使用者轉過的方向不見了');
+    await button.click();
+    await until(() => window.__viewer.launch.isHome && window.__viewer.settled, null, '改變視窗大小後沒有離開');
+    const after = await page.evaluate(cameraState);
+    await page.reload();
+    await settle(page);
+    if (await page.evaluate(cameraState) !== after) bad.push('播放中改變視窗大小，離開後取景跑掉');
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  await context.close();
+  return [['發射動態：按鈕可播放、中途可拆開、播完停住、離開後還原', [...bad, ...errors]]];
+}
+
 async function runLicense() {
   const text = await fetch(`${base}/licenses.txt`).then((r) => (r.ok ? r.text() : ''));
   return [['網站附上第三方授權全文', ['open-3d-skills', 'three.js', 'meshoptimizer', 'Permission is hereby granted'].filter((s) => !text.includes(s)).map((s) => `licenses.txt 缺「${s}」`)]];
@@ -1044,6 +1376,13 @@ const jobs = {
     'drive-phone': () => runDrive('情境手機', { viewport: { width: 390, height: 844 }, ...phone }),
     'drive-landscape': () => runDrive('情境橫屏', { viewport: { width: 844, height: 390 }, ...phone }),
     'drive-motion': runDriveMotion,
+  } : {}),
+  ...(spec.launch ? {
+    launch: () => runLaunch('發射', { viewport: { width: 1280, height: 720 } }, true),
+    'launch-phone': () => runLaunch('發射手機', { viewport: { width: 390, height: 844 }, ...phone }, false),
+    'launch-landscape': () => runLaunch('發射橫屏', { viewport: { width: 844, height: 390 }, ...phone }, false),
+    'launch-path': runLaunchPath,
+    'launch-motion': runLaunchMotion,
   } : {}),
   ...(spec.motions?.runway ? {
     runway: () => runRunway('runway', { viewport: { width: 1280, height: 720 } }),

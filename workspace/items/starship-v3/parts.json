@@ -1,0 +1,794 @@
+{
+  "title": "SpaceX 星艦 V3",
+  "summary": "全高 124 公尺的兩段式火箭，推進器與上段都由發射塔夾回再用。",
+  "confirmed": "2026-12-26",
+  "view": [
+    0.9,
+    0.35,
+    0.15
+  ],
+  "sources": {
+    "specs": {
+      "title": "SpaceX：Starship 規格",
+      "url": "https://www.spacex.com/vehicles/starship",
+      "kind": "official",
+      "accessed": "2026-12-26"
+    },
+    "v3": {
+      "title": "SpaceX：Introducing Starship V3（2026-05-12）",
+      "url": "https://www.spacex.com/updates#starship-v3",
+      "kind": "official",
+      "accessed": "2026-12-26"
+    },
+    "ret": {
+      "title": "SpaceX：Returning Starship to the Launch Site（2026-11-07）",
+      "url": "https://www.spacex.com/updates#starship-catch",
+      "kind": "official",
+      "accessed": "2026-12-26"
+    },
+    "f16": {
+      "title": "SpaceX：Starship Flight 16",
+      "url": "https://www.spacex.com/launches/starship-flight-16",
+      "kind": "official",
+      "accessed": "2026-12-26"
+    },
+    "nship": {
+      "title": "NASASpaceflight：V3 上段的改變",
+      "url": "https://www.nasaspaceflight.com/2026/05/fligth12-debut-spacex-ship-evolution/",
+      "kind": "media",
+      "accessed": "2026-12-26"
+    },
+    "nboost": {
+      "title": "NASASpaceflight：V3 推進器的改變",
+      "url": "https://www.nasaspaceflight.com/2026/05/super-heavy-block-3-booster-future/",
+      "kind": "media",
+      "accessed": "2026-12-26"
+    },
+    "npad": {
+      "title": "NASASpaceflight：2 號發射台設計",
+      "url": "https://www.nasaspaceflight.com/2025/08/starbase-pad-2-advancements-pad-1/",
+      "kind": "media",
+      "accessed": "2026-12-26"
+    },
+    "blog": {
+      "title": "The Weekly Spaceman：V3 有哪些改變（部落格）",
+      "url": "https://theweeklyspaceman.wordpress.com/2026/10/01/whats-new-on-starship-v3/",
+      "kind": "reference",
+      "accessed": "2026-12-26"
+    },
+    "wship": {
+      "title": "Wikipedia：SpaceX Starship (spacecraft)",
+      "url": "https://en.wikipedia.org/wiki/SpaceX_Starship_(spacecraft)",
+      "kind": "reference",
+      "accessed": "2026-12-26"
+    },
+    "wboost": {
+      "title": "Wikipedia：SpaceX Super Heavy",
+      "url": "https://en.wikipedia.org/wiki/SpaceX_Super_Heavy",
+      "kind": "reference",
+      "accessed": "2026-12-26"
+    },
+    "wf16": {
+      "title": "Wikipedia：Starship flight 16",
+      "url": "https://en.wikipedia.org/wiki/Starship_flight_16",
+      "kind": "reference",
+      "accessed": "2026-12-26"
+    },
+    "dim": {
+      "title": "spacecraft-models：Starship V3 尺寸整理（非官方，CC BY-SA 4.0）",
+      "url": "https://github.com/spacecraft-models/starship/blob/main/dimensions.md",
+      "kind": "reference",
+      "accessed": "2026-12-26"
+    }
+  },
+  "rights": {
+    "use": "以上來源只用來查證零件與動作，說明文字是自己寫的，沒有轉貼照片、標誌或官方影片畫面。3D 模型為自行建模的示意，比例參考官方公布的高度與直徑，細部位置參考一份非官方尺寸整理，其中許多數字是該作者依照片估算。沒有使用該整理附的 3D 模型。",
+    "sources": [
+      "specs",
+      "dim"
+    ],
+    "owners": "SpaceX、Starship、Super Heavy、Raptor、Starlink 等名稱與商標屬於 SpaceX。SpaceX 的商標頁要求未經書面同意，不得用其名稱與標誌為產品背書；本站沒有取得同意，也不代表 SpaceX 支持本站。尺寸整理的作者為 GitHub 專案 spacecraft-models/starship，以 CC BY-SA 4.0 授權。各篇報導屬於各媒體。SpaceX 主網站的完整使用條款沒有找到。"
+  },
+  "parts": [
+    {
+      "id": "NoseCone",
+      "name": "鼻錐",
+      "text": "上段的尖端，向風面貼滿隔熱瓦。裡面裝降落用的小燃料槽。",
+      "status": "verified",
+      "evidence": "NASASpaceflight 寫 V3 鼻錐取消了一道隔熱瓦水平接縫，並裝上新的夾取點。長度約 13.7 公尺是尺寸整理依照片估算，不是官方數字。",
+      "sources": [
+        "nship",
+        "dim"
+      ],
+      "explode": [
+        0,
+        0,
+        -53
+      ],
+      "stage": 3,
+      "shell": true
+    },
+    {
+      "id": "HeaderTanks",
+      "name": "降落用小燃料槽",
+      "text": "降落時供應引擎的兩個小槽，液氧在最頂端，甲烷在下方。",
+      "status": "family",
+      "evidence": "Wikipedia 寫兩個小槽裝在鼻錐頂端，但沒有註明是哪一版。SpaceX 的 V3 介紹提到小槽的供應管路，沒有寫位置。外形為示意。",
+      "sources": [
+        "wship",
+        "v3"
+      ],
+      "explode": [
+        0,
+        -15,
+        -46
+      ],
+      "stage": 3,
+      "inner": true
+    },
+    {
+      "id": "PayloadBay",
+      "name": "酬載艙",
+      "text": "放衛星的艙段，背風面有一道扁長的門，衛星從門縫送出去。外側有兩個對接接頭。",
+      "status": "verified",
+      "evidence": "NASASpaceflight 寫 V3 酬載艙新增對接接頭與通氣孔；另一對對接接頭在尾段。艙門向內摺開是 Wikipedia 的說法，沒有註明版本。艙門大小依尺寸整理的照片估算。",
+      "sources": [
+        "nship",
+        "wship",
+        "dim"
+      ],
+      "explode": [
+        0,
+        0,
+        -59
+      ],
+      "stage": 3,
+      "shell": true
+    },
+    {
+      "id": "PezDispenser",
+      "name": "衛星投放器",
+      "text": "把星鏈衛星一片片推出艙門的機構，綽號「PEZ 糖果盒」。第 16 次飛行投放了 24 顆。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 V3 的投放器換了新的致動器，投放更快；第 16 次飛行部署 24 顆星鏈 V3。裝在酬載艙內是 Wikipedia 的說法，沒有註明版本。外形為示意。",
+      "sources": [
+        "v3",
+        "f16",
+        "wship"
+      ],
+      "explode": [
+        0,
+        -15,
+        -62
+      ],
+      "stage": 3,
+      "inner": true
+    },
+    {
+      "id": "ForwardFlap",
+      "name": "前襟翼",
+      "text": "左右各一片，重返大氣層時擺動，用來控制姿態。",
+      "status": "verified",
+      "evidence": "SpaceX 寫上段用四片襟翼控制重返路徑。Wikipedia 寫第二版起前襟翼移向背風面、變薄，兩片夾角約 140 度。大小與位置依尺寸整理的照片估算。",
+      "sources": [
+        "ret",
+        "wship",
+        "dim"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        3,
+        -53
+      ],
+      "stage": 1
+    },
+    {
+      "id": "HeatShield",
+      "name": "隔熱瓦",
+      "text": "黑色六角形瓦片，蓋住重返時朝下的那一面，擋住高溫。",
+      "status": "verified",
+      "evidence": "NASASpaceflight 寫 V3 換了瓦片固定銷，尾段改用標準尺寸的瓦片。數量說法不一：Wikipedia 上段條目寫一萬八千片，第 16 次飛行條目寫約一萬九千片。覆蓋範圍依尺寸整理的照片估算。",
+      "sources": [
+        "nship",
+        "wship",
+        "wf16",
+        "dim"
+      ],
+      "explode": [
+        0,
+        17,
+        -66
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "ShipCatchPin",
+      "name": "上段夾取點",
+      "text": "左右各一個，在前襟翼正下方。塔臂合攏後，上段就靠這兩點掛在塔臂上。實物約半公尺大，這裡連同周圍一塊外殼一起拆下，方便點選。",
+      "status": "verified",
+      "evidence": "SpaceX 寫塔臂夾住前襟翼正下方的兩個夾取點。NASASpaceflight 寫 V3 的夾取點比第二版高，並取代舊的吊掛插座。",
+      "sources": [
+        "ret",
+        "nship"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        3,
+        -53
+      ],
+      "stage": 1
+    },
+    {
+      "id": "ShipMethaneTank",
+      "name": "上段甲烷槽",
+      "text": "裝液態甲烷燃料。槽壁就是船身外殼。",
+      "status": "verified",
+      "evidence": "Wikipedia 寫第二版上段由下而上是引擎段、液氧槽、燃料槽、酬載艙。NASASpaceflight 寫 V3 把兩槽之間的隔板下移約 1.1 公尺。隔板確切位置沒有公布，這裡的分界為示意。",
+      "sources": [
+        "wship",
+        "nship"
+      ],
+      "explode": [
+        0,
+        0,
+        -66
+      ],
+      "stage": 3,
+      "shell": true
+    },
+    {
+      "id": "ShipOxygenTank",
+      "name": "上段液氧槽與尾段",
+      "text": "裝液態氧，在甲烷槽下方。尾段包住引擎，背風面有加注接頭與兩個對接接頭。",
+      "status": "verified",
+      "evidence": "Wikipedia 寫第二版的液氧槽在燃料槽下方。NASASpaceflight 寫 V3 的尾段有兩個對接接頭，中間是加注接頭。兩槽分界為示意。",
+      "sources": [
+        "wship",
+        "nship"
+      ],
+      "explode": [
+        0,
+        0,
+        -72
+      ],
+      "stage": 3,
+      "shell": true
+    },
+    {
+      "id": "AftFlap",
+      "name": "後襟翼",
+      "text": "左右各一片，比前襟翼大，和前襟翼一起控制姿態。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 V3 每片後襟翼改由一組致動器、三具馬達驅動。Wikipedia 寫後襟翼裝在引擎段與液氧槽兩側。大小依尺寸整理的照片估算。",
+      "sources": [
+        "v3",
+        "wship",
+        "dim"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        3,
+        -72
+      ],
+      "stage": 1
+    },
+    {
+      "id": "ShipEngines",
+      "name": "上段引擎（6 具）",
+      "text": "中間三具是海平面型，外圍三具是噴口較大的真空型。只做外觀，不含內部構造。",
+      "status": "verified",
+      "evidence": "SpaceX 寫上段有三具 Raptor 和三具真空型 Raptor。真空型在外圍是 Wikipedia 的說法，沒有註明版本。",
+      "sources": [
+        "specs",
+        "wship"
+      ],
+      "explode": [
+        0,
+        0,
+        -83
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "HotStage",
+      "name": "熱分離段",
+      "text": "推進器頂端的開放式桁架。上段在分離前先點火，火焰從桁架的縫隙排出去。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 V3 改成一體式熱分離段，不再是用完即丟的環，上段火焰直接噴在推進器燃料槽頂蓋上。NASASpaceflight 寫它是開放式桁架。桿件數量與高度依尺寸整理的照片估算。",
+      "sources": [
+        "v3",
+        "nboost",
+        "dim"
+      ],
+      "explode": [
+        0,
+        42,
+        22
+      ],
+      "stage": 2
+    },
+    {
+      "id": "GridFins",
+      "name": "格柵翼（3 片）",
+      "text": "降落時控制方向的格狀翼面。左右兩片附有夾取點，回收時由塔臂托住。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 V3 的格柵翼由四片減為三片，每片大 50%，位置下移，並新增夾取點。Wikipedia 寫三片的間隔是 90、90、180 度，其中兩片有夾取用的硬點。",
+      "sources": [
+        "v3",
+        "wboost"
+      ],
+      "explode": [
+        0,
+        42,
+        16
+      ],
+      "stage": 1
+    },
+    {
+      "id": "BoosterMethaneTank",
+      "name": "推進器甲烷槽",
+      "text": "裝液態甲烷，在推進器上段。槽壁就是外殼。",
+      "status": "verified",
+      "evidence": "Wikipedia 寫推進器由下而上是引擎、液氧槽、甲烷槽、級間段。NASASpaceflight 寫 V3 的甲烷槽變短、液氧槽變長。兩槽分界位置沒有公布，為示意。",
+      "sources": [
+        "wboost",
+        "nboost"
+      ],
+      "explode": [
+        0,
+        42,
+        6
+      ],
+      "stage": 3,
+      "shell": true
+    },
+    {
+      "id": "BoosterOxygenTank",
+      "name": "推進器液氧槽與尾段",
+      "text": "裝液態氧，是全箭最長的一段。底部是承受引擎推力的尾段。",
+      "status": "verified",
+      "evidence": "Wikipedia 寫液氧槽在甲烷槽下方。NASASpaceflight 寫 V3 的液氧槽變長，另有一個供內圈 13 具引擎降落用的液氧小槽，本模型沒有做出來。兩槽分界為示意。",
+      "sources": [
+        "wboost",
+        "nboost"
+      ],
+      "explode": [
+        0,
+        42,
+        0
+      ],
+      "stage": 3,
+      "shell": true
+    },
+    {
+      "id": "TransferTube",
+      "name": "甲烷輸送管",
+      "text": "把上方的甲烷往下送到引擎的粗管，穿過整個液氧槽。它本身就和獵鷹九號第一節差不多大。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 V3 重新設計輸送管，大小約等於獵鷹九號第一節。NASASpaceflight 寫高 50 公尺、寬 3 公尺。",
+      "sources": [
+        "v3",
+        "nboost"
+      ],
+      "explode": [
+        0,
+        55,
+        0
+      ],
+      "stage": 3,
+      "inner": true
+    },
+    {
+      "id": "Chines",
+      "name": "側邊整流罩（4 條）",
+      "text": "推進器下半部的長條凸起，裡面裝高壓氣瓶、電池與航電，下降時也提供一點升力。",
+      "status": "verified",
+      "evidence": "NASASpaceflight 寫 V3 靠管線槽一側的兩條較高、距離較近，對面兩條較短、距離較遠，裡面裝航電、高壓氣瓶與電池。高度依尺寸整理的照片估算。",
+      "sources": [
+        "nboost",
+        "dim"
+      ],
+      "explode": [
+        0,
+        29,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "InnerEngines",
+      "name": "推進器內圈引擎（13 具）",
+      "text": "中央 3 具加外面一圈 10 具，噴口可以擺動。降落時靠這 13 具減速。只做外觀。",
+      "status": "verified",
+      "evidence": "SpaceX 寫推進器有 33 具引擎，中間 13 具可以擺動。NASASpaceflight 寫內圈是 10 具加中央 3 具。Wikipedia 寫降落時先點 13 具，再減為 5 具、3 具。",
+      "sources": [
+        "specs",
+        "nboost",
+        "wboost"
+      ],
+      "explode": [
+        0,
+        42,
+        -14
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "OuterEngines",
+      "name": "推進器外圈引擎（20 具）",
+      "text": "外圍固定不動的 20 具，主要在起飛時出力。只做外觀。",
+      "status": "verified",
+      "evidence": "SpaceX 寫其餘 20 具排在推進器底部外圍。NASASpaceflight 寫 V3 引擎比以前更往下露出。",
+      "sources": [
+        "specs",
+        "nboost"
+      ],
+      "explode": [
+        0,
+        42,
+        -7
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "Tower",
+      "name": "發射塔",
+      "text": "組裝、加注與回收都靠它。這裡做的是得州星際基地的 2 號塔。",
+      "status": "verified",
+      "evidence": "SpaceX 寫第 16 次飛行由 2 號塔夾回推進器與上段。2 號塔的確切高度沒有查到，146 公尺是 1 號塔的數字，模型高度為示意。",
+      "sources": [
+        "f16",
+        "npad"
+      ],
+      "explode": [
+        0,
+        -46,
+        0
+      ],
+      "stage": 0
+    },
+    {
+      "id": "Chopsticks",
+      "name": "塔臂（俗稱筷子）",
+      "text": "兩支可以開合、升降的長臂。起飛前把火箭疊起來，回來時從兩側合攏夾住。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 2 號塔的塔臂變短、動作更快，主致動器由油壓改為電動。縮短多少說法不一：NASASpaceflight 寫約短 10 公尺，The Weekly Spaceman 寫短一半。實際長度為示意。",
+      "sources": [
+        "v3",
+        "npad",
+        "blog"
+      ],
+      "explode": [
+        0,
+        -31,
+        0
+      ],
+      "stage": 0
+    },
+    {
+      "id": "ShipQdArm",
+      "name": "上段加注臂",
+      "text": "替上段加注燃料的擺臂，起飛時轉開。",
+      "status": "verified",
+      "evidence": "SpaceX 寫 2 號塔的加注臂經過強化，發射時可以轉到離火箭更遠的位置。外形為示意。",
+      "sources": [
+        "v3",
+        "npad"
+      ],
+      "explode": [
+        0,
+        -31,
+        0
+      ],
+      "stage": 0
+    },
+    {
+      "id": "LaunchMount",
+      "name": "發射台",
+      "text": "方形台座，中間開圓孔讓火箭坐在上面，下方是把火焰導向兩側的導焰槽。",
+      "status": "verified",
+      "evidence": "NASASpaceflight 寫 2 號台是大型方塊狀結構，中央有圓孔，有 20 支固定臂與導焰槽。SpaceX 寫導焰器是雙向的。尺寸為示意。",
+      "sources": [
+        "npad",
+        "v3"
+      ],
+      "explode": [
+        0,
+        -31,
+        0
+      ],
+      "stage": 0
+    }
+  ],
+  "launch": {
+    "note": "發射與回收動畫是示意：步驟與字幕時間依 SpaceX 第 16 次飛行公布的約略時間，不是實測；高度、距離、速度與塔臂角度大幅壓縮或自行設定。那次降落有一具推進器中央引擎失效，動畫演的是正常順序。",
+    "sources": [
+      "f16",
+      "ret",
+      "v3",
+      "wf16"
+    ],
+    "split": 72.3,
+    "booster": {
+      "ref": 36,
+      "hold": 63.19,
+      "parts": [
+        "HotStage",
+        "GridFins",
+        "BoosterMethaneTank",
+        "BoosterOxygenTank",
+        "TransferTube",
+        "Chines",
+        "InnerEngines",
+        "OuterEngines"
+      ],
+      "engines": [
+        {
+          "ring": 1.1,
+          "angles": [
+            0,
+            108,
+            252
+          ],
+          "z": -0.5,
+          "radius": 0.65
+        },
+        {
+          "ring": 2.5,
+          "angles": [
+            90,
+            270,
+            18,
+            54,
+            126,
+            162,
+            198,
+            234,
+            306,
+            342
+          ],
+          "z": -0.2,
+          "radius": 0.65
+        },
+        {
+          "ring": 4.35,
+          "angles": [
+            9,
+            27,
+            45,
+            63,
+            81,
+            99,
+            117,
+            135,
+            153,
+            171,
+            189,
+            207,
+            225,
+            243,
+            261,
+            279,
+            297,
+            315,
+            333,
+            351
+          ],
+          "z": 0,
+          "radius": 0.65
+        }
+      ]
+    },
+    "ship": {
+      "ref": 92.3,
+      "hold": 111.19,
+      "parts": [
+        "NoseCone",
+        "HeaderTanks",
+        "PayloadBay",
+        "PezDispenser",
+        "ForwardFlap",
+        "HeatShield",
+        "ShipCatchPin",
+        "ShipMethaneTank",
+        "ShipOxygenTank",
+        "AftFlap",
+        "ShipEngines"
+      ],
+      "engines": [
+        {
+          "ring": 0.98,
+          "angles": [
+            60,
+            180,
+            300
+          ],
+          "z": 73.2,
+          "radius": 0.65
+        },
+        {
+          "ring": 2.95,
+          "angles": [
+            0,
+            120,
+            240
+          ],
+          "z": 72.55,
+          "radius": 1.15
+        }
+      ],
+      "flaps": [
+        {
+          "part": "ForwardFlap",
+          "angle": 55
+        },
+        {
+          "part": "AftFlap",
+          "angle": 55
+        }
+      ]
+    },
+    "tower": {
+      "arms": "Chopsticks",
+      "rail": 62.64,
+      "raise": 24.5,
+      "open": 28,
+      "grip": -1.2,
+      "umbilical": {
+        "part": "ShipQdArm",
+        "angle": -55
+      },
+      "trench": {
+        "side": 7,
+        "z": -13,
+        "radius": 4
+      },
+      "parts": [
+        "Tower",
+        "Chopsticks",
+        "ShipQdArm",
+        "LaunchMount"
+      ]
+    },
+    "modes": [
+      {
+        "id": "takeoff",
+        "name": "起飛",
+        "steps": [
+          {
+            "t": 0,
+            "still": 1.4,
+            "time": "",
+            "text": "加注臂轉開，塔臂向外張開"
+          },
+          {
+            "t": 1.7,
+            "still": 3.2,
+            "time": "起飛前約 3 秒",
+            "text": "33 具引擎點火"
+          },
+          {
+            "t": 3.4,
+            "still": 6.2,
+            "time": "0 分 0 秒",
+            "text": "離開發射台"
+          }
+        ]
+      },
+      {
+        "id": "staging",
+        "name": "熱分離",
+        "steps": [
+          {
+            "t": 0,
+            "still": 0.8,
+            "time": "約 2 分 18 秒",
+            "text": "推進器關掉大部分引擎"
+          },
+          {
+            "t": 2.1,
+            "still": 2.9,
+            "time": "約 2 分 20 秒",
+            "text": "上段先點火，兩段還連在一起"
+          },
+          {
+            "t": 3.1,
+            "still": 4.2,
+            "time": "約 2 分 20 秒",
+            "text": "上段推開，兩段分離"
+          },
+          {
+            "t": 4.6,
+            "still": 7.6,
+            "time": "約 2 分 25 秒",
+            "text": "推進器翻轉，點火往回飛"
+          }
+        ]
+      },
+      {
+        "id": "booster-catch",
+        "name": "推進器夾回",
+        "steps": [
+          {
+            "t": 0,
+            "still": 2.4,
+            "time": "約 6 分 4 秒",
+            "text": "推進器重新點火減速，再逐步減少引擎"
+          },
+          {
+            "t": 4.6,
+            "still": 5.6,
+            "time": "",
+            "text": "剩 3 具引擎，降到兩支塔臂之間"
+          },
+          {
+            "t": 6.2,
+            "still": 7.3,
+            "time": "",
+            "text": "塔臂合攏"
+          },
+          {
+            "t": 7.6,
+            "still": 10,
+            "time": "約 6 分 29 秒",
+            "text": "塔臂托住格柵翼下方的夾取點，引擎關機"
+          }
+        ]
+      },
+      {
+        "id": "ship-catch",
+        "name": "上段夾回",
+        "steps": [
+          {
+            "t": 0,
+            "still": 2,
+            "time": "",
+            "text": "上段腹部朝下落下，用襟翼控制姿態"
+          },
+          {
+            "t": 3,
+            "still": 4.1,
+            "time": "約 22 小時 31 分 51 秒",
+            "text": "3 具引擎點火，翻正機身"
+          },
+          {
+            "t": 5.7,
+            "still": 6.2,
+            "time": "約 22 小時 32 分 1 秒",
+            "text": "減為 2 具引擎，移到塔臂之間"
+          },
+          {
+            "t": 6.8,
+            "still": 7.3,
+            "time": "約 22 小時 32 分 8 秒",
+            "text": "剩 1 具引擎，塔臂合攏"
+          },
+          {
+            "t": 7.7,
+            "still": 10,
+            "time": "約 22 小時 32 分 9 秒",
+            "text": "塔臂托住前襟翼下方的兩個夾取點"
+          }
+        ]
+      },
+      {
+        "id": "full",
+        "name": "完整飛行",
+        "card": {
+          "t": 0,
+          "still": 0.9,
+          "length": 1.8,
+          "time": "",
+          "text": "約 22 小時後，上段繞地球回來"
+        }
+      }
+    ]
+  }
+}

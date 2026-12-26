@@ -1,6 +1,7 @@
 // 檢查 parts.json：來源、必填欄位、位移。用法：node check_parts.mjs <代號> [--draft]
 // --draft：使用者還沒確認零件表時使用，不要求 confirmed。
 import { readFileSync } from 'node:fs';
+import { CARD, DURATION } from '../lib/timeline.js';
 
 const KINDS = ['official', 'manual', 'media', 'reference'];
 
@@ -30,6 +31,45 @@ function checkDrive({ drive, motions }, { need, seen, sources, used }) {
     need(m.sources?.length, `${at}：至少要有一個來源`);
     for (const id of m.sources ?? []) { need(Object.hasOwn(sources, id), `${at}：來源 ${id} 不在 sources 裡`); used.add(id); }
   }
+}
+
+// launch：火箭發射與回收（起飛、熱分離、兩次夾回、完整飛行）
+function checkLaunch({ launch, motions, drive, parts = [] }, { need, seen, sources, used }) {
+  need(!motions && !drive, 'launch 與 motions、drive 只能擇一');
+  const { note, split, booster = {}, ship = {}, tower = {}, modes = [], sources: refs } = launch ?? {};
+  const number = Number.isFinite, full = (x) => Array.isArray(x) && x.length > 0;
+  need(note, 'launch 缺 note（哪些有來源、哪些是示意）');
+  need(number(split), 'launch.split 要是兩段交界的高度');
+  const owned = new Set();
+  for (const [name, body] of Object.entries({ booster, ship })) {
+    need(number(body.ref) && number(body.hold), `launch.${name}：ref（旋轉中心高度）與 hold（夾取點底面高度）要是數字`);
+    need(full(body.parts), `launch.${name}.parts 至少一個零件`);
+    for (const id of body.parts ?? []) { need(seen.has(id), `launch.${name}.parts 的 ${id} 不存在`); need(!owned.has(id), `launch：${id} 重複歸屬`); owned.add(id); }
+    need(full(body.engines) && body.engines.every((e) => number(e.ring) && number(e.z) && e.radius > 0 && full(e.angles) && e.angles.every(number)), `launch.${name}.engines 每圈要有 ring、angles、z、radius`);
+  }
+  need(full(tower.parts), 'launch.tower.parts 要列出地面設備');
+  for (const { id } of parts) need(owned.has(id) !== !!tower.parts?.includes(id), `launch：${id} 要剛好屬於 booster、ship、tower 其中之一`);
+  need(['side', 'z', 'radius'].every((k) => number(tower.trench?.[k])), 'launch.tower.trench 要有 side、z、radius（導焰槽噴火的位置）');
+  need(full(ship.flaps), 'launch.ship.flaps 至少一個襟翼');
+  for (const f of ship.flaps ?? []) need(parts.some((p) => p.id === f.part && p.mirror) && number(f.angle), `launch.ship.flaps 的 ${f.part}：要是成對零件，angle 要是數字`);
+  need(seen.has(tower.arms) && !owned.has(tower.arms), `launch.tower.arms 的 ${tower.arms} 不存在，或屬於火箭`);
+  need(seen.has(tower.umbilical?.part) && !owned.has(tower.umbilical?.part) && number(tower.umbilical?.angle), `launch.tower.umbilical 的 ${tower.umbilical?.part}：不存在、屬於火箭，或 angle 不是數字`);
+  for (const k of ['rail', 'raise', 'open', 'grip']) need(number(tower[k]), `launch.tower.${k} 要是數字`);
+  const want = [...Object.keys(DURATION), 'full'];
+  need(modes.map((m) => m.id).join() === want.join(), `launch.modes 要依序是 ${want.join('、')}`);
+  for (const m of modes) {
+    const at = `發射情境 ${m.id}`;
+    need(m.name, `${at}：缺 name`);
+    if (m.id === 'full') { need(m.card?.text && m.card.length === CARD, `${at}：card 要有 text，length 要是 ${CARD}`); continue; }
+    need(full(m.steps), `${at}：至少一個步驟`);
+    (m.steps ?? []).forEach((s, i, all) => {
+      const end = all[i + 1]?.t ?? DURATION[m.id];
+      need(s.text && typeof s.time === 'string', `${at} 第 ${i + 1} 步：text 要填，time 要是文字（沒有公布時間就填空字串）`);
+      need(number(s.t) && (i || s.t === 0) && s.t < end && s.still >= s.t && s.still <= end, `${at} 第 ${i + 1} 步：t 要從 0 開始遞增，still 要落在這一步裡`);
+    });
+  }
+  need(full(refs), 'launch.sources 至少要有一個來源');
+  for (const id of refs ?? []) { need(Object.hasOwn(sources, id), `launch.sources 的來源 ${id} 不在 sources 裡`); used.add(id); }
 }
 
 export function checkParts(spec, { draft = false } = {}) {
@@ -101,6 +141,7 @@ export function checkParts(spec, { draft = false } = {}) {
   }
   for (const id of spec.rights?.sources ?? []) { need(Object.hasOwn(sources, id), `rights.sources 的來源 ${id} 不在 sources 裡`); used.add(id); }
   if (spec.drive !== undefined) checkDrive(spec, { need, seen, sources, used });
+  if (spec.launch !== undefined) checkLaunch(spec, { need, seen, sources, used });
   for (const id of Object.keys(sources)) need(used.has(id), `來源 ${id} 沒有任何零件引用`);
   return errors;
 }

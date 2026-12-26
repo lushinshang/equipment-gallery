@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Exploder, Labels, Picker, Section, Tint, Xray, isolateMaterials } from './explode.js';
 import { Flight } from './flight.js';
 import { Drive } from './drive.js';
+import { Launch } from './launch.js';
 import { makeGround } from './runway.js';
 import './viewer.css';
 
@@ -75,7 +76,7 @@ export async function start(spec, modelUrl) {
     el('label', { htmlFor: 'explode' }, '分解', slider),
     ...(hasShell ? [el('label', { htmlFor: 'cut' }, '剖面', cut), xrayBtn] : []),
     labelsBtn, resetBtn);
-  const stage = el('div', { className: 'stage' }, canvas, labelLayer, actionBar, loading);
+  const stage = el('div', { className: spec.launch ? 'stage has-launch' : 'stage' }, canvas, labelLayer, actionBar, loading);
   document.body.append(
     el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary }),
       el('a', { href: '#sources', className: 'to-sources', textContent: '資料來源（AI 查詢網路資料製作）' })),
@@ -83,7 +84,7 @@ export async function start(spec, modelUrl) {
     about(spec),
     el('footer', {},
       el('p', { textContent: '依公開資料製作的外觀示意模型，不可作為製造、維修或操作依據。' }),
-      ...[spec.motions, spec.drive].filter(Boolean).map((m) => el('p', { textContent: m.note })),
+      ...[spec.motions, spec.drive, spec.launch].filter(Boolean).map((m) => el('p', { textContent: m.note })),
       el('p', {}, el('a', { href: '../../licenses.txt', textContent: '第三方程式授權' }))));
 
   // ---------------------------------------------------------------- 場景
@@ -139,7 +140,9 @@ export async function start(spec, modelUrl) {
   if (flight) scene.add(flight.sky);
   const drive = spec.drive ? new Drive({ root, spec, span, reduced: REDUCED, floor: home.min.y }) : null;
   if (drive) scene.add(drive.group);
-  const rig = flight ?? drive; // 會改變零件姿勢的東西；拆解前要先歸位
+  const launch = spec.launch ? new Launch({ root, spec, reduced: REDUCED, floor: home.min.y }) : null;
+  if (launch) scene.add(launch.group);
+  const rig = flight ?? drive ?? launch; // 會改變零件姿勢的東西；拆解前要先歸位
 
   // 剖面沿左右方向切開外殼
   const section = new Section(root, [-1, 0, 0]);
@@ -149,12 +152,22 @@ export async function start(spec, modelUrl) {
   let labelsChoice = null; // 使用者按過按鈕才有值；沒按過時，大畫面開、小畫面關
   let explode = 0, target = 0, dirty = true, userMoved = false, selected = null, hovered = null;
   const viewDir = new THREE.Vector3(...toWorld(spec.view)).normalize();
-  let fits = [];
+  let fits = [], reach = 0; // reach：不讓開按鈕列時，看得到整個模型的距離
   let framed = null; // 上次自動取景的結果，用來判斷使用者有沒有自己縮放或平移
   let lift = 0, releaseFrom = 0, releaseTime = 0;
   const STEPS = 8;
 
-  function fitAt(t, dir = viewDir) {
+  // 發射按鈕列佔掉的高度：組合時取景要讓開；拆開後按鈕列會隱藏，就不用讓
+  function barSpace() {
+    if (!launch) return 18;
+    const was = [launchBar.hidden, nextBtn.hidden];
+    launchBar.hidden = false;
+    nextBtn.hidden = true;
+    const bottom = launchBar.offsetTop + launchBar.offsetHeight + 8;
+    [launchBar.hidden, nextBtn.hidden] = was;
+    return bottom;
+  }
+  function fitAt(t, dir = viewDir, top = THREE.MathUtils.lerp(barSpace(), 18, t)) {
     exploder.set(t);
     root.updateMatrixWorld(true);
     const points = nodes.flatMap((n) => {
@@ -163,7 +176,7 @@ export async function start(spec, modelUrl) {
     });
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const pad = NARROW.matches ? 14 : LABEL_COLUMN;
-    const maxX = 1 - (2 * pad) / w, maxY = 1 - 36 / h;
+    const maxX = 1 - (2 * pad) / w, maxY = 1 - (top + 18) / h;
     const centre = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
     const cam = camera.clone();
     cam.zoom = 1;
@@ -177,7 +190,7 @@ export async function start(spec, modelUrl) {
       const mid = box.getCenter(new THREE.Vector3());
       const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       centre.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), mid.x * tan * cam.aspect * dist)
-        .addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), mid.y * tan * dist);
+        .addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), (mid.y + (top - 18) / h) * tan * dist);
       dist *= Math.max((box.max.x - box.min.x) / 2 / maxX, (box.max.y - box.min.y) / 2 / maxY);
     }
     return { centre, dist };
@@ -188,12 +201,21 @@ export async function start(spec, modelUrl) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     syncLabels();
+    // 情境中改變視窗大小：先回到原本的鏡頭再重新取景，之後照使用者目前的方向與遠近接回去
+    const back = !!launch?.mode && !!before;
+    if (back) {
+      const offset = camera.position.clone().sub(orbit.target);
+      keep = { away: offset.length() / reach, dir: offset.normalize() };
+    }
+    leaveShot();
     rig?.neutral();
     fits = Array.from({ length: STEPS + 1 }, (_, i) => fitAt(i / STEPS));
+    reach = fitAt(0, viewDir, 18).dist;
     orbit.minDistance = span * 0.15;
     orbit.maxDistance = Math.max(...fits.map((f) => f.dist)) * 2.5;
     exploder.set(explode);
     frameCamera();
+    if (back) { shot = -1; moved = true; }
     if (explode === 0) rig?.pose();
     dirty = true;
   }
@@ -298,17 +320,18 @@ export async function start(spec, modelUrl) {
 
   // ---------------------------------------------------------------- 操作
   const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
-  slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) rig?.snap(true); apply(); syncToggle(); });
+  slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) { rig?.snap(true); leaveShot(); } apply(); syncToggle(); });
   toggle.addEventListener('click', () => {
     target = target > 0.5 ? 0 : 1;
     if (target && flight?.seq) { flight.finish(); moved = true; }
     syncToggle();
-    if (REDUCED) { rig?.snap(target > 0); explode = target; apply(); }
+    if (REDUCED) { rig?.snap(target > 0); leaveShot(); explode = target; apply(); }
     dirty = true;
   });
   cut.addEventListener('input', () => {
     const v = +cut.value;
     if (v && drive && !drive.isHome) { drive.snap(true); drive.pose(); moved = true; }
+    if (v && launch && !launch.isHome) { launch.snap(true); launch.pose(); leaveShot(); moved = true; }
     section.set(v === 0 ? null : THREE.MathUtils.lerp(home.max.x, home.min.x, v));
     dirty = true;
   });
@@ -320,6 +343,7 @@ export async function start(spec, modelUrl) {
     orbit.enableDamping = false;
     orbit.update();
     orbit.enableDamping = !REDUCED;
+    if (launch?.mode) { shot = -1; moved = true; return; }
     userMoved = false;
     frameCamera();
     dirty = true;
@@ -403,6 +427,88 @@ export async function start(spec, modelUrl) {
     moved = false;
   }
 
+  // 火箭情境：每一段開頭切換鏡頭，之後鏡頭跟著火箭走，使用者仍可自己轉；離開時回到原本的視角
+  let shot = 0, before = null, focus = null, keep = null, lastLaunchState = '';
+  const launchBar = el('div', { className: 'actions launch' });
+  const subtitle = el('p', { className: 'subtitle', role: 'status', hidden: true });
+  const nextBtn = el('button', { type: 'button', id: 'next', textContent: '下一步', hidden: true, onclick: () => { launch.next(); moved = true; } });
+  if (launch) {
+    for (const m of launch.modes) {
+      m.button = el('button', { type: 'button', textContent: m.def.name, ariaPressed: 'false', onclick: () => {
+        launch.press(m);
+        if (+cut.value) { cut.value = 0; section.set(null); }
+        moved = true;
+      } });
+      m.button.dataset.mode = m.def.id;
+      launchBar.append(m.button);
+    }
+    launchBar.append(nextBtn);
+    stage.append(launchBar, subtitle);
+  }
+  function stopSpin() { // 清掉拖曳殘留的旋轉量
+    orbit.enableDamping = false;
+    orbit.update();
+    orbit.enableDamping = !REDUCED;
+  }
+  function leaveShot() {
+    if (!before) return;
+    stopSpin();
+    camera.position.copy(before.position);
+    orbit.target.copy(before.target);
+    ({ userMoved } = before);
+    before = null;
+    zoom = 1;
+    camera.clearViewOffset();
+  }
+  function aimShot(s) {
+    const at = new THREE.Vector3(...toWorld([s.focus[0], 0, s.focus[1]])), key = `${launch.shot} ${s.scene}`;
+    before ??= { position: camera.position.clone(), target: orbit.target.clone(), userMoved };
+    if (key !== shot) {
+      shot = key;
+      stopSpin();
+      orbit.target.copy(at);
+      camera.position.copy(at).addScaledVector(keep?.dir ?? new THREE.Vector3(...toWorld(s.view)).normalize(), reach * (keep?.away ?? 1));
+      keep = null;
+    } else {
+      const step = at.clone().sub(focus);
+      orbit.target.add(step);
+      camera.position.add(step);
+    }
+    focus = at;
+    // 避開上方按鈕與下方字幕：畫面往下移半個差距，再依剩下的高度縮小
+    const w = canvas.clientWidth, h = canvas.clientHeight, top = launchBar.offsetTop + launchBar.offsetHeight, bottom = 48;
+    zoom = s.zoom * Math.min(1, (h - top - bottom) / (h * 0.84));
+    camera.setViewOffset(w, h, 0, (bottom - top) / 2, w, h);
+  }
+  function syncLaunch(s) {
+    const steps = launch.steps, i = launch.stepIndex, now = steps[i], m = launch.pending === undefined ? launch.mode : launch.pending;
+    const state = [launch.mode?.def.id, m?.def.id, i, held()].join(',');
+    if (state === lastLaunchState) return;
+    lastLaunchState = state;
+    for (const x of launch.modes) x.button.setAttribute('aria-pressed', String(x === m));
+    launchBar.hidden = held();
+    stage.classList.toggle('launching', !!s);
+    labelsBtn.disabled = !!s;
+    subtitle.hidden = !s;
+    subtitle.classList.toggle('interlude', !!now?.card);
+    if (now) subtitle.replaceChildren(...(now.time ? [el('b', { textContent: now.time })] : []), now.text);
+    nextBtn.hidden = !(REDUCED && s);
+    if (REDUCED && s) nextBtn.textContent = i + 1 < steps.length ? `下一步（${i + 1}／${steps.length}）` : '結束';
+  }
+  function stepLaunch(dt) {
+    const h = held(), quiet = launch.idle(h);
+    if (quiet && !moved) return;
+    launch.step(dt, h);
+    if (explode === 0) launch.pose();
+    const s = launch.sample;
+    syncLaunch(s);
+    if (s) aimShot(s);
+    else if (before) leaveShot();
+    canvas.style.opacity = 1 - launch.cover;
+    dirty = true;
+    moved = false;
+  }
+
   let moved = false, lastFlightState = '', zoom = 1;
   function stepFlight(dt) {
     const h = held(), before = flight.idle(h);
@@ -440,6 +546,7 @@ export async function start(spec, modelUrl) {
     last = now;
     if (flight) stepFlight(dt);
     if (drive) stepDrive(dt);
+    if (launch) stepLaunch(dt);
     if (explode !== target && (!rig || explode > 0 || rig.isHome)) {
       const step = dt / 1.8;
       explode = Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
@@ -452,7 +559,8 @@ export async function start(spec, modelUrl) {
       root.updateMatrixWorld(true);
       camera.updateMatrixWorld(true);
       flight?.sky.position.copy(camera.position);
-      const showLabels = !labelLayer.hidden && !flight?.seq;
+      launch?.sky.position.copy(camera.position);
+      const showLabels = !labelLayer.hidden && !flight?.seq && !launch?.mode;
       if (showLabels && anchors) placeAnchors();
       renderer.render(scene, camera);
       if (showLabels) labels.update();
@@ -460,7 +568,7 @@ export async function start(spec, modelUrl) {
     requestAnimationFrame(frame);
   }
   function updateCamera(dt) {
-    const minY = ground?.visible ? ground.position.y + span * 0.04 : -Infinity;
+    const minY = ground?.visible ? ground.position.y + span * 0.04 : launch?.sample?.ground ? home.min.y + span * 0.02 : -Infinity;
     const dist = camera.position.distanceTo(orbit.target);
     // 淡入時逐漸縮小可用的極角，從機腹正下方看也不會突然跳到水平。
     const seq = flight?.seq;
@@ -507,6 +615,16 @@ export async function start(spec, modelUrl) {
     dirty = true;
   };
   const seek = (mode, t = 0) => {
+    if (launch) {
+      launch.seek(mode, t);
+      leaveShot();
+      moved = true;
+      stepLaunch(0);
+      updateCamera(0);
+      root.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      return;
+    }
     if (!flight?.runway) return;
     flight.seek(mode, t);
     moved = true;
@@ -516,7 +634,7 @@ export async function start(spec, modelUrl) {
     root.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
   };
-  window.__viewer = { THREE, lookFrom, seek, flight, drive, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
+  window.__viewer = { THREE, lookFrom, seek, flight, drive, launch, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
 }
 
 export function fail(error) {
