@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.build/
+.verify/
+.DS_Store
+*.log
+__pycache__/

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>F-16V Block 70 戰鬥機｜分解圖</title>
+</head>
+<body>
+  <script type="module">
+    import spec from './parts.json';
+    import model from './model.glb?url';
+    import { start, fail } from '../../lib/viewer.js';
+    start(spec, model).catch(fail);
+  </script>
+</body>
+</html>

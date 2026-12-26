@@ -1,0 +1,6 @@
+workspace/node_modules
+workspace/dist
+workspace/.build
+workspace/items
+.DS_Store
+*.log

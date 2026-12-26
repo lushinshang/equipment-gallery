@@ -1,0 +1,304 @@
+// 分解圖頁面。內容全部來自 parts.json；做新裝備不需要改這個檔案。
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Exploder, Labels, Picker, Section, Tint, Xray, isolateMaterials } from './explode.js';
+import './viewer.css';
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NARROW = matchMedia('(max-width: 1000px), (max-height: 560px)');
+const LABEL_COLUMN = 150; // 兩側留給標籤的寬度
+const PAPER = '#e8ecee';
+const STATUS = { verified: '已查證', family: '同系列資料：來源說的是同系列其他型號', illustrative: '示意，未查證' };
+const toWorld = ([f, s, z]) => [s, z, f]; // 建模座標 (前, 左, 上) → three.js (X 左, Y 上, Z 前)
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k in node ? (node[k] = v) : node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+
+export async function start(spec, modelUrl) {
+  document.title = `${spec.title}｜分解圖`;
+  const canvas = el('canvas', { ariaLabel: `${spec.title} 的 3D 模型。拖曳可旋轉，點零件看說明。`, role: 'img' });
+  const labelLayer = el('div', { className: 'labels', ariaHidden: 'true' });
+  const loading = el('p', { className: 'loading', textContent: '模型載入中…' });
+  const slider = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0, id: 'explode' });
+  const cut = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0, id: 'cut' });
+  const toggle = el('button', { type: 'button', className: 'primary', id: 'toggle', textContent: '全部拆開' });
+  const xrayBtn = el('button', { type: 'button', id: 'xray', textContent: '透視外殼', ariaPressed: 'false' });
+  const resetBtn = el('button', { type: 'button', id: 'reset', textContent: '重設視角' });
+  const hasShell = spec.parts.some((p) => p.shell);
+  const card = el('section', { className: 'card', id: 'card', ariaLive: 'polite' });
+  const list = el('ul', { className: 'parts' });
+  const controlsBar = el('div', { className: 'controls' },
+    toggle,
+    el('label', { htmlFor: 'explode' }, '分解', slider),
+    ...(hasShell ? [el('label', { htmlFor: 'cut' }, '剖面', cut), xrayBtn] : []),
+    resetBtn);
+  const stage = el('div', { className: 'stage' }, canvas, labelLayer, loading);
+  document.body.append(
+    el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary })),
+    el('main', {}, stage, controlsBar, el('aside', {}, card, el('h2', { textContent: '零件' }), list)),
+    el('footer', {},
+      el('p', { textContent: '依公開資料製作的外觀示意模型，不可作為製造、維修或操作依據。' }),
+      el('details', {}, el('summary', { textContent: `資料來源（${Object.keys(spec.sources).length}）` }),
+        el('ol', {}, ...Object.values(spec.sources).map((s) => el('li', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', textContent: s.title }), `（查閱 ${s.accessed}）`)))),
+      el('p', {}, el('a', { href: '../../licenses.txt', textContent: '第三方程式授權' }))));
+
+  // ---------------------------------------------------------------- 場景
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(PAPER);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.localClippingEnabled = true;
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.75;
+  const key = new THREE.DirectionalLight('#fff4e4', 2.2);
+  const fill = new THREE.DirectionalLight('#cfe0ee', 0.7);
+  scene.add(key, fill);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 1000);
+  const orbit = new OrbitControls(camera, canvas);
+  orbit.enableDamping = !REDUCED;
+
+  // ---------------------------------------------------------------- 模型
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl);
+  const root = gltf.scene;
+  scene.add(root);
+  const parts = spec.parts.map((p) => {
+    const nodes = (p.mirror ? [`${p.id}_L`, `${p.id}_R`] : [p.id]).map((name, side) => {
+      const node = root.getObjectByName(name);
+      if (!node) throw new Error(`模型缺少零件 ${name}`);
+      const off = toWorld(p.explode);
+      if (side === 1) off[0] *= -1;
+      Object.assign(node.userData, { explode: off, stage: p.stage, shell: !!p.shell, part: p.id });
+      return node;
+    });
+    return { spec: p, nodes };
+  });
+  const nodes = parts.flatMap((p) => p.nodes);
+  const byId = new Map(parts.map((p) => [p.spec.id, p]));
+  isolateMaterials(nodes);
+  root.updateMatrixWorld(true);
+  const exploder = new Exploder(root, { parts: nodes });
+  const xray = new Xray(root);
+  const home = new THREE.Box3().setFromObject(root, true);
+  const size = home.getSize(new THREE.Vector3());
+  const span = size.length();
+  Object.assign(camera, { near: span / 500, far: span * 60 });
+  key.position.copy(home.getCenter(new THREE.Vector3())).add(new THREE.Vector3(0.6, 1, 0.5).multiplyScalar(span));
+  fill.position.set(-span, span * 0.2, -span);
+
+  // 剖面沿左右方向切開外殼
+  const section = new Section(root, [-1, 0, 0]);
+  const tint = new Tint(nodes);
+
+  // ---------------------------------------------------------------- 取景
+  let explode = 0, target = 0, dirty = true, userMoved = false, selected = null, hovered = null;
+  const viewDir = new THREE.Vector3(...toWorld(spec.view)).normalize();
+  let fits = [];
+  let framed = null; // 上次自動取景的結果，用來判斷使用者有沒有自己縮放或平移
+  const STEPS = 8;
+
+  function fitAt(t, dir = viewDir) {
+    exploder.set(t);
+    root.updateMatrixWorld(true);
+    const points = nodes.flatMap((n) => {
+      const b = new THREE.Box3().setFromObject(n);
+      return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
+    });
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const pad = NARROW.matches ? 14 : LABEL_COLUMN;
+    const maxX = 1 - (2 * pad) / w, maxY = 1 - 36 / h;
+    const centre = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+    const cam = camera.clone();
+    let dist = span;
+    for (let k = 0; k < 14; k++) {
+      cam.position.copy(centre).addScaledVector(dir, dist);
+      cam.lookAt(centre);
+      cam.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromPoints(points.map((p) => p.clone().project(cam)));
+      const mid = box.getCenter(new THREE.Vector3());
+      const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      centre.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), mid.x * tan * cam.aspect * dist)
+        .addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), mid.y * tan * dist);
+      dist *= Math.max((box.max.x - box.min.x) / 2 / maxX, (box.max.y - box.min.y) / 2 / maxY);
+    }
+    return { centre, dist };
+  }
+  function layout() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    labelLayer.hidden = NARROW.matches;
+    fits = Array.from({ length: STEPS + 1 }, (_, i) => fitAt(i / STEPS));
+    orbit.minDistance = span * 0.15;
+    orbit.maxDistance = Math.max(...fits.map((f) => f.dist)) * 2.5;
+    exploder.set(explode);
+    frameCamera();
+    dirty = true;
+  }
+  function frameCamera() {
+    if (userMoved) { followUser(); return; }
+    const x = explode * STEPS, i = Math.min(STEPS - 1, Math.floor(x));
+    orbit.target.lerpVectors(fits[i].centre, fits[i + 1].centre, x - i);
+    camera.position.copy(orbit.target).addScaledVector(viewDir, THREE.MathUtils.lerp(fits[i].dist, fits[i + 1].dist, x - i));
+    framed = { centre: orbit.target.clone(), dist: camera.position.distanceTo(orbit.target), t: explode };
+  }
+  // 使用者轉過視角：保留方向，重新取景；自己縮放或平移過的，保留相對的遠近與偏移
+  function followUser() {
+    const offset = camera.position.clone().sub(orbit.target), dist = offset.length(), dir = offset.normalize();
+    const moved = Math.abs(dist / framed.dist - 1) > 0.01 || orbit.target.distanceTo(framed.centre) > framed.dist * 0.01;
+    const before = moved ? fitAt(framed.t, dir) : null, now = fitAt(explode, dir);
+    const next = moved ? now.dist * (dist / before.dist) : now.dist;
+    orbit.target.copy(now.centre).add(moved ? orbit.target.clone().sub(before.centre) : new THREE.Vector3());
+    camera.position.copy(orbit.target).addScaledVector(dir, next);
+    if (!moved) framed = { centre: now.centre, dist: now.dist };
+    framed.t = explode;
+  }
+
+  // ---------------------------------------------------------------- 標籤
+  const labels = new Labels(labelLayer, camera, canvas, { margin: 14, gap: 5 });
+  for (const p of parts) {
+    p.label = labels.add(p.nodes[0], p.spec.name + (p.spec.mirror ? ' ×2' : ''));
+    if (p.spec.status === 'illustrative') p.label.el.classList.add('illustrative');
+  }
+  const ray = new THREE.Raycaster();
+  // 引線指向零件朝鏡頭的那一面；包圍盒中心可能是空的（例如圓管）
+  function placeAnchors() {
+    const box = new THREE.Box3(), c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (const p of parts) {
+      const node = p.nodes[0];
+      box.setFromObject(node).getCenter(c);
+      ray.set(camera.position, v.copy(c).sub(camera.position).normalize());
+      let point = ray.intersectObject(node, true)[0]?.point;
+      if (!point) {
+        let best = Infinity;
+        node.traverse((o) => {
+          if (!o.isMesh) return;
+          const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 300));
+          for (let i = 0; i < pos.count; i += step) {
+            o.localToWorld(v.fromBufferAttribute(pos, i));
+            const d = v.distanceTo(c) + v.distanceTo(camera.position) * 0.2;
+            if (d < best) { best = d; point = v.clone(); }
+          }
+        });
+      }
+      p.label.anchor.copy(node.worldToLocal(point.clone()));
+      p.label.hidden = !!p.spec.inner && explode < 0.12 && !xray.on && +cut.value === 0;
+      p.label.focus = p === selected || p === hovered;
+    }
+  }
+
+  // ---------------------------------------------------------------- 選取
+  function paint() {
+    for (const p of parts) for (const n of p.nodes) tint.set(n, p === selected ? 0.32 : p === hovered ? 0.16 : 0);
+    dirty = true;
+  }
+  function select(p) {
+    selected = p;
+    for (const b of list.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === p?.spec.id));
+    if (!p) {
+      card.replaceChildren(el('p', { className: 'hint', textContent: '點模型上的零件，或從下方清單選一個。' }));
+    } else {
+      const s = p.spec;
+      card.replaceChildren(
+        el('h3', { textContent: s.name }),
+        el('p', { className: `status ${s.status}`, textContent: STATUS[s.status] }),
+        el('p', { textContent: s.text }),
+        ...(s.evidence ? [el('p', { className: 'evidence', textContent: `依據：${s.evidence}` })] : []),
+        ...(s.sources?.length ? [el('p', { className: 'evidence' }, '來源：', ...s.sources.flatMap((id, i) => [i ? '、' : '', el('a', { href: spec.sources[id].url, target: '_blank', rel: 'noopener', textContent: spec.sources[id].title })]))] : []));
+    }
+    paint();
+  }
+  for (const p of parts) {
+    const b = el('button', { type: 'button', textContent: p.spec.name, ariaPressed: 'false', onclick: () => select(selected === p ? null : p) });
+    b.dataset.id = p.spec.id;
+    if (p.spec.status === 'illustrative') b.append(el('small', { textContent: '示意' }));
+    list.append(el('li', {}, b));
+  }
+  const cutAway = (h) => h.object && section.plane.distanceToPoint(h.point) < 0 && [].concat(h.object.material)[0].clippingPlanes?.length > 0;
+  const partOf = (node) => (node ? byId.get(node.userData.part) : null);
+  const picker = new Picker(canvas, camera, nodes, {
+    isCut: cutAway,
+    onHover: (n) => { hovered = partOf(n); paint(); },
+    onPick: (n) => select(partOf(n)),
+  });
+
+  // ---------------------------------------------------------------- 操作
+  const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
+  slider.addEventListener('input', () => { target = explode = +slider.value; apply(); syncToggle(); });
+  toggle.addEventListener('click', () => { target = target > 0.5 ? 0 : 1; syncToggle(); if (REDUCED) { explode = target; apply(); } dirty = true; });
+  cut.addEventListener('input', () => {
+    const v = +cut.value;
+    section.set(v === 0 ? null : THREE.MathUtils.lerp(home.max.x, home.min.x, v));
+    dirty = true;
+  });
+  xrayBtn.addEventListener('click', () => { xray.set(!xray.on); xrayBtn.setAttribute('aria-pressed', String(xray.on)); dirty = true; });
+  resetBtn.addEventListener('click', () => {
+    // 關掉慣性更新一次，清掉拖曳殘留的旋轉量
+    orbit.enableDamping = false;
+    orbit.update();
+    orbit.enableDamping = !REDUCED;
+    userMoved = false;
+    frameCamera();
+    dirty = true;
+  });
+  orbit.addEventListener('start', () => { userMoved = true; });
+  orbit.addEventListener('change', () => { dirty = true; });
+  function apply() {
+    slider.value = explode;
+    exploder.set(explode);
+    frameCamera();
+    dirty = true;
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (explode !== target) {
+      const step = dt / 1.8;
+      explode = Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
+      apply();
+    }
+    orbit.update();
+    if (dirty) {
+      dirty = false;
+      root.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      if (!labelLayer.hidden) placeAnchors();
+      renderer.render(scene, camera);
+      if (!labelLayer.hidden) labels.update();
+    }
+    requestAnimationFrame(frame);
+  }
+  select(null);
+  layout();
+  new ResizeObserver(layout).observe(stage);
+  loading.remove();
+  requestAnimationFrame(frame);
+  // 驗證腳本用
+  const lookFrom = (flip) => {
+    frameCamera();
+    const offset = viewDir.clone().multiply(new THREE.Vector3(...flip)).multiplyScalar(camera.position.distanceTo(orbit.target));
+    camera.position.copy(orbit.target).add(offset);
+    camera.lookAt(orbit.target);
+    camera.updateMatrixWorld(true);
+    dirty = true;
+  };
+  window.__viewer = { THREE, lookFrom, nodes, parts, picker, camera, canvas, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !dirty; } };
+}
+
+export function fail(error) {
+  window.__viewerFailed = true;
+  console.error(error);
+  document.querySelector('.loading')?.replaceChildren('模型載入失敗，請重新整理頁面。');
+}

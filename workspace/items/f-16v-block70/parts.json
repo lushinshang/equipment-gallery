@@ -1,0 +1,421 @@
+{
+  "title": "F-16V Block 70 戰鬥機",
+  "summary": "洛克希德・馬丁 F-16 的新造型號，單發多用途戰機。",
+  "confirmed": "2026-12-26",
+  "view": [
+    0.72,
+    0.8,
+    0.5
+  ],
+  "sources": {
+    "lm": {
+      "title": "Lockheed Martin：F-16 Block 70/72 產品頁",
+      "url": "https://www.lockheedmartin.com/en-us/products/f-16/f-16-block-70.html",
+      "accessed": "2026-12-26"
+    },
+    "card": {
+      "title": "Lockheed Martin：F-16 Block 70/72 Product Card",
+      "url": "https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/documents/F-16/25-00470_F-16%20Block70_72_Product%20Card_Jan%202025.pdf",
+      "accessed": "2026-12-26"
+    },
+    "f16net": {
+      "title": "F-16.net：Block 70/72",
+      "url": "https://www.f-16.net/f-16_versions_article30.html",
+      "accessed": "2026-12-26"
+    },
+    "gun": {
+      "title": "F-16.net：M61A1",
+      "url": "https://www.f-16.net/f-16_armament_article5.html",
+      "accessed": "2026-12-26"
+    },
+    "aviationist": {
+      "title": "The Aviationist：F-16V 與 Block 70/72",
+      "url": "https://theaviationist.com/2026/11/11/f-16v-vs-f-16c-block-70-72/",
+      "accessed": "2026-12-26"
+    },
+    "wiki": {
+      "title": "Wikipedia：F-16",
+      "url": "https://en.wikipedia.org/wiki/General_Dynamics_F-16_Fighting_Falcon",
+      "accessed": "2026-12-26"
+    },
+    "aero": {
+      "title": "Aerospaceweb：F-16",
+      "url": "https://aerospaceweb.org/aircraft/fighter/f16/",
+      "accessed": "2026-12-26"
+    },
+    "struct": {
+      "title": "Aircraft Information：F-16 機體結構",
+      "url": "https://www.aircraftinformation.info/JB_AIF/usaf_fighters/f16_5.html",
+      "accessed": "2026-12-26"
+    },
+    "twz": {
+      "title": "The War Zone：機翼尖掛 AIM-120 的原因",
+      "url": "https://www.twz.com/40382/the-definitive-answer-on-why-f-16s-carry-aim-120-amraams-on-their-wingtip-rails",
+      "accessed": "2026-12-26"
+    },
+    "wikiv": {
+      "title": "Wikipedia：F-16V Viper",
+      "url": "https://en.wikipedia.org/wiki/Lockheed_Martin_F-16V_Viper",
+      "accessed": "2026-12-26"
+    }
+  },
+  "parts": [
+    {
+      "id": "Radome",
+      "name": "雷達罩",
+      "text": "機鼻的整流罩，保護後方的雷達天線。外形為示意。",
+      "status": "illustrative",
+      "sources": [],
+      "explode": [
+        4.0,
+        0,
+        0
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "Radar",
+      "name": "APG-83 主動相位陣列雷達",
+      "text": "Block 70 的主要雷達。天線與機件外形為示意。",
+      "status": "verified",
+      "evidence": "洛馬官網寫 Block 70/72 使用 APG-83 AESA 雷達。位置依 Wikipedia：F-16 量產型為了裝雷達而加大機鼻雷達罩（說的是早期型號）。",
+      "sources": [
+        "lm",
+        "card",
+        "wiki"
+      ],
+      "explode": [
+        2.6,
+        0,
+        1.2
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "ForwardFuselage",
+      "name": "前機身",
+      "text": "座艙與航電所在的機身段。",
+      "status": "illustrative",
+      "sources": [],
+      "explode": [
+        1.4,
+        0,
+        0
+      ],
+      "stage": 1,
+      "shell": true
+    },
+    {
+      "id": "Canopy",
+      "name": "座艙罩",
+      "text": "無框式氣泡座艙罩，視野開闊。",
+      "status": "family",
+      "evidence": "F-16 系列採單片式、無前框的氣泡型座艙罩。",
+      "sources": [
+        "wiki"
+      ],
+      "explode": [
+        1.4,
+        0,
+        2.8
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "Seat",
+      "name": "彈射座椅",
+      "text": "Martin-Baker US18E 彈射座椅。外形與椅背角度為示意。",
+      "status": "verified",
+      "evidence": "洛馬官網與 F-16.net 都寫 Block 70/72 用 Martin-Baker US18E。",
+      "sources": [
+        "lm",
+        "f16net"
+      ],
+      "explode": [
+        1.4,
+        0,
+        1.7
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "Display",
+      "name": "中央大型顯示器",
+      "text": "儀表板中央的 6×8 吋彩色顯示器，取代舊式指針儀表。",
+      "status": "verified",
+      "evidence": "洛馬寫 Block 70/72 新增 6×8 吋中央顯示器；The Aviationist 寫裝在儀表板中央。",
+      "sources": [
+        "lm",
+        "card",
+        "aviationist"
+      ],
+      "explode": [
+        3.0,
+        0,
+        2.3
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "Gun",
+      "name": "M61A1 20 mm 機砲",
+      "text": "六管旋轉機砲，裝在座艙左側後方的機身內。",
+      "status": "family",
+      "evidence": "Wikipedia 寫裝在機身內、座艙左側；F-16.net 寫機身左上側。",
+      "sources": [
+        "wiki",
+        "gun"
+      ],
+      "explode": [
+        0.6,
+        3.0,
+        1.6
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "Intake",
+      "name": "腹部進氣道",
+      "text": "位於機身下方的固定式進氣道。",
+      "status": "family",
+      "evidence": "固定式腹部進氣口，在座艙正下方。",
+      "sources": [
+        "aero",
+        "struct"
+      ],
+      "explode": [
+        0.8,
+        0,
+        -2.0
+      ],
+      "stage": 1,
+      "shell": true
+    },
+    {
+      "id": "CenterFuselage",
+      "name": "中機身",
+      "text": "連接主翼與進氣道的機身段。",
+      "status": "illustrative",
+      "sources": [],
+      "explode": [
+        0,
+        0,
+        0
+      ],
+      "stage": 2,
+      "shell": true
+    },
+    {
+      "id": "Cft",
+      "name": "保形油箱",
+      "text": "選配的油箱，貼在機身上方靠翼根處，增加航程。",
+      "status": "verified",
+      "evidence": "洛馬寫 Block 70/72 的保形油箱可增加油量與航程；Wikipedia 規格表列為選配、左右各一。位置依 Aerospaceweb 對 Block 50/52 Plus 的描述：沿翼前緣延伸板上方安裝。",
+      "sources": [
+        "lm",
+        "wikiv",
+        "aero"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        0.8,
+        2.6
+      ],
+      "stage": 0
+    },
+    {
+      "id": "Wing",
+      "name": "主翼與前緣延伸板",
+      "text": "裁切三角翼，前方有延伸到機身的邊條。",
+      "status": "family",
+      "evidence": "截尖三角翼，前緣後掠 40 度，翼根有前緣延伸板。",
+      "sources": [
+        "wiki",
+        "struct"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        3.0,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "Missile",
+      "name": "翼尖飛彈與掛架",
+      "text": "翼尖掛架上的空對空飛彈，型式未指定，外形為示意。",
+      "status": "family",
+      "evidence": "F-16 左右翼尖各一個掛架，可掛 AIM-120 或 AIM-9。",
+      "sources": [
+        "twz",
+        "aero"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        4.8,
+        0
+      ],
+      "stage": 0
+    },
+    {
+      "id": "Engine",
+      "name": "F110-GE-129 渦輪扇發動機",
+      "text": "Block 70 使用的單具發動機。外形為示意。",
+      "status": "verified",
+      "evidence": "Block 70 使用 GE F110-GE-129；Block 72 才用 F100。",
+      "sources": [
+        "f16net",
+        "aviationist"
+      ],
+      "explode": [
+        -7.0,
+        0,
+        0
+      ],
+      "stage": 3,
+      "inner": true
+    },
+    {
+      "id": "AftFuselage",
+      "name": "後機身",
+      "text": "包覆發動機的機身段。",
+      "status": "illustrative",
+      "sources": [],
+      "explode": [
+        -1.6,
+        0,
+        0
+      ],
+      "stage": 2,
+      "shell": true
+    },
+    {
+      "id": "Nozzle",
+      "name": "可調式尾噴口",
+      "text": "發動機末端的噴嘴。",
+      "status": "illustrative",
+      "sources": [],
+      "explode": [
+        -9.5,
+        0,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "VTail",
+      "name": "垂直尾翼",
+      "text": "單一垂直尾翼。",
+      "status": "family",
+      "evidence": "單片垂直尾翼；Aerospaceweb 列有方向舵面積。",
+      "sources": [
+        "struct",
+        "aero"
+      ],
+      "explode": [
+        -1.6,
+        0,
+        3.0
+      ],
+      "stage": 0
+    },
+    {
+      "id": "HTail",
+      "name": "全動式水平尾翼",
+      "text": "整片轉動的水平尾翼。",
+      "status": "family",
+      "evidence": "左右各一片全動式水平尾翼。",
+      "sources": [
+        "wiki",
+        "aero"
+      ],
+      "mirror": true,
+      "explode": [
+        -2.6,
+        2.6,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "Airbrake",
+      "name": "減速板",
+      "text": "裝在機身尾端、水平尾翼內側，減速時上下張開。左右各一組，每組上下兩片。",
+      "status": "family",
+      "sources": [
+        "struct",
+        "wiki"
+      ],
+      "evidence": "左右各一組，位於機身側整流罩尾端、水平尾翼內側。",
+      "mirror": true,
+      "explode": [
+        -3.6,
+        1.2,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "Ventral",
+      "name": "腹鰭",
+      "text": "後機身下方左右各一片。",
+      "status": "family",
+      "evidence": "機身下方、主翼後緣之後，左右各一片。",
+      "sources": [
+        "wiki",
+        "struct"
+      ],
+      "mirror": true,
+      "explode": [
+        -1.6,
+        0.8,
+        -2.2
+      ],
+      "stage": 0
+    },
+    {
+      "id": "NoseGear",
+      "name": "前起落架",
+      "text": "位於進氣道下方的前輪。",
+      "status": "family",
+      "evidence": "單輪，位於進氣口後方。",
+      "sources": [
+        "struct",
+        "aero"
+      ],
+      "explode": [
+        0.8,
+        0,
+        -4.0
+      ],
+      "stage": 0
+    },
+    {
+      "id": "MainGear",
+      "name": "主起落架",
+      "text": "左右兩組主輪。",
+      "status": "family",
+      "evidence": "左右各一，單輪，收入機身下方。",
+      "sources": [
+        "struct",
+        "aero"
+      ],
+      "mirror": true,
+      "explode": [
+        0,
+        1.6,
+        -3.0
+      ],
+      "stage": 0
+    }
+  ]
+}
