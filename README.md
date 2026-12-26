@@ -11,6 +11,7 @@
 | 裝備 | 零件 | 線上頁面 |
 | --- | --- | --- |
 | F-16V Block 70 戰鬥機 | 21 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/f-16v-block70/) |
+| 康定級飛彈巡防艦（另一個 repo） | 21 項裝備 | [開啟](https://lushinshang.github.io/kangding-3d-lab/kangding_v2.html) |
 
 ## 資料可信度
 
@@ -36,7 +37,7 @@ docker compose up -d                 # 開啟 http://localhost:5174/
 ./verify.sh f-16v-block70            # 自動驗證
 ```
 
-每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。
+每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。放在別處的作品，在 `workspace/links/` 加一個 `.json` 與同名 `.jpg` 就會出現在首頁。
 
 ## 授權
 

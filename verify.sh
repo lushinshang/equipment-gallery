@@ -11,7 +11,7 @@ LOG="workspace/.verify/${SLUG}.log"
 
 # cover.jpg 是驗證時產生的首頁縮圖，不算在內
 fingerprint() {
-  (cd workspace && find lib scripts public "items/${SLUG}" index.html package.json package-lock.json vite.config.js -type f \
+  (cd workspace && find lib scripts public links "items/${SLUG}" index.html package.json package-lock.json vite.config.js -type f \
     ! -name '.DS_Store' ! -name 'cover.jpg' ! -path '*/__pycache__/*' -print0 | LC_ALL=C sort -z | xargs -0 shasum | shasum | cut -d' ' -f1)
 }
 

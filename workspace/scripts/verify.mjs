@@ -1,7 +1,7 @@
 // 驗證一件裝備：node verify.mjs <代號>。測的是 build 後、放在子路徑下的頁面（與 GitHub Pages 相同）。
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -338,6 +338,11 @@ async function runHome() {
   const link = page.locator(`a[href="./items/${slug}/index.html"]`);
   await link.waitFor({ timeout: 8000 }).catch(() => errors.push('首頁沒有這件裝備的連結'));
   errors.push(...(await wide(page)));
+  for (const f of existsSync(`${root}/links`) ? readdirSync(`${root}/links`).filter((n) => n.endsWith('.json')) : []) {
+    const { url, title } = JSON.parse(readFileSync(`${root}/links/${f}`, 'utf8'));
+    if (!await page.locator(`.gallery a[href="${url}"]`).count()) errors.push(`缺少「${title}」的連結`);
+  }
+  errors.push(...await page.evaluate(async () => { const bad = []; for (const i of document.images) { await i.decode().catch(() => bad.push(`圖片載入失敗 ${i.src}`)); } return bad; }));
   if (await link.count()) { await link.click(); await settle(page).catch(() => errors.push('從首頁點進去沒有載入')); }
   await context.close();
   return [['首頁：列出這件裝備，連結可用', errors]];
