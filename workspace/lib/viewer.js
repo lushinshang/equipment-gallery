@@ -42,7 +42,7 @@ function about(spec) {
     el('h2', { textContent: `零件表（${spec.parts.length} 件）` }),
     el('p', { textContent: '本站自行整理，不是原廠零件清單，沒有料號與數量。方括號是下方資料來源的編號。' }),
     el('table', {}, el('thead', {}, el('tr', {}, ...['零件', '查證狀態', '依據', '來源'].map((t) => el('th', { scope: 'col', textContent: t })))), el('tbody', {}, ...spec.parts.map(row))),
-    el('h2', { textContent: '資料來源與權利說明' }),
+    el('h2', { id: 'sources', textContent: '資料來源與權利說明' }),
     el('dl', {},
       el('dt', { textContent: '怎麼使用來源' }), el('dd', {}, spec.rights.use, ...refs(spec.rights.sources)),
       el('dt', { textContent: '權利屬於誰' }), el('dd', { textContent: spec.rights.owners }),
@@ -77,7 +77,8 @@ export async function start(spec, modelUrl) {
     labelsBtn, resetBtn);
   const stage = el('div', { className: 'stage' }, canvas, labelLayer, actionBar, loading);
   document.body.append(
-    el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary })),
+    el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary }),
+      el('a', { href: '#sources', className: 'to-sources', textContent: '資料來源（AI 查詢網路資料製作）' })),
     el('main', {}, stage, controlsBar, el('aside', {}, card, el('h2', { textContent: '零件' }), list)),
     about(spec),
     el('footer', {},

@@ -162,6 +162,16 @@ async function run(name, options, desktop) {
   add('畫面有內容', await contrast(page));
   add('沒有水平捲動', await wide(page));
   add('頁面直接列出零件表、來源與權利說明', await page.evaluate(measureAbout, spec));
+  // 說明在模型下方，第一屏要有連結，點了真的看得到
+  const jump = [], link = page.locator('header .to-sources');
+  const inView = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.height > 0; };
+  if (!await link.count() || !await link.evaluate(inView)) jump.push('第一屏看不到「資料來源」連結');
+  else {
+    await link.click({ timeout: 5000 }).catch(() => jump.push('連結點不到'));
+    if (!await page.locator('#about h2', { hasText: '資料來源' }).evaluate(inView)) jump.push('點了沒有跳到資料來源');
+    await page.evaluate(() => scrollTo(0, 0));
+  }
+  add('第一屏的連結可以跳到資料來源', jump);
   if (!spec.drive && await page.locator('.modes').count()) add('沒有設定情境，就不該有情境鈕', ['出現了情境鈕']);
   if (!spec.motions && await page.locator('#fly').count()) add('沒有設定動作，就不該有飛行鈕', ['出現了飛行鈕']);
   if (spec.motions && !spec.motions.runway) add('飛行鈕文字正確', await page.evaluate(() => document.querySelector('#fly')?.textContent === '飛行' ? [] : ['應顯示「飛行」']));
