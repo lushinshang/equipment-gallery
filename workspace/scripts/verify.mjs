@@ -819,13 +819,50 @@ function measureFlow({ from, to, dt }) {
 const flowsShown = () => window.__viewer.drive.modes.flatMap((m) => m.flows.filter((f) => window.__viewer.drive.group.visible && f.dots.visible && f.dots.material.opacity > 0.5).map(() => m.def.id));
 const roadShown = () => { const d = window.__viewer.drive; return d.group.visible && !!d.road?.visible && d.road.material.uniforms.fade.value > 0.5; };
 const xrayOn = () => window.__viewer.nodes.some((n) => { let on = false; if (n.userData.shell) n.traverse((o) => { if (o.isMesh && [].concat(o.material)[0].opacity < 0.3) on = true; }); return on; });
+// 平移量看世界座標，轉動要連子節點一起看。歸位時逐一比對，不四捨五入。
+function drivePose() {
+  const { THREE, nodes } = window.__viewer;
+  return nodes.map((n) => {
+    const turns = [], local = [];
+    n.traverse((o) => { turns.push(...o.quaternion.toArray()); local.push(...o.position.toArray(), ...o.scale.toArray(), +o.visible); });
+    return { name: n.name, at: n.getWorldPosition(new THREE.Vector3()).toArray(), turns: turns.join(), local: local.join() };
+  });
+}
+const changed = (now, parked) => now.some((p, i) => p.local !== parked[i].local || p.turns !== parked[i].turns || p.at.join() !== parked[i].at.join());
+
+// 依零件表展開成節點；同名、同順序的不同群組仍要分開量包圍盒。
+const moduleNodes = ({ groups }, parked) => parked.map(({ name, at, turns }) => {
+  const i = groups.findIndex((g) => g.parts.includes(name.replace(/_[LR]$/, '')));
+  const { name: label, order, mirror, shift: [f, s, z] } = groups[i], side = mirror ? name.slice(-2) : '';
+  return { name, at, turns, order, block: `${label}${side}（${i + 1}）`, shift: [side === '_R' ? -s : s, z, f] };
+});
+function measureModules({ layout, caption }) {
+  const { THREE, nodes } = window.__viewer, boxes = new Map(), bad = [];
+  for (const { name, at, shift, block, turns } of layout) {
+    const node = nodes.find((n) => n.name === name), q = [];
+    node.traverse((o) => q.push(...o.quaternion.toArray()));
+    if (q.join() !== turns) bad.push(`${name} 分開後不該轉動`);
+    const delta = node.getWorldPosition(new THREE.Vector3()).sub(new THREE.Vector3(...at));
+    if (!(delta.distanceTo(new THREE.Vector3(...shift)) <= 1e-3)) bad.push(`${name} 位移不符，實際為 (${delta.toArray().map((x) => x.toFixed(4))})`);
+    if (!boxes.has(block)) boxes.set(block, new THREE.Box3());
+    boxes.get(block).expandByObject(node, true);
+  }
+  [...boxes].forEach(([a, p], i, all) => {
+    for (const [b, q] of all.slice(i + 1)) {
+      if (['x', 'y', 'z'].every((k) => p.min[k] < q.max[k] - 1e-4 && q.min[k] < p.max[k] - 1e-4)) bad.push(`${a} 與 ${b} 重疊`);
+    }
+  });
+  const text = document.querySelector('.modes small');
+  if (!text.offsetParent || text.textContent !== `${caption}（示意）`) bad.push('分開後的說明不對');
+  return bad;
+}
 const offscreen = () => {
   const V = window.__viewer, v = new V.THREE.Vector3(), bad = [];
   for (const n of V.nodes) {
     const b = new V.THREE.Box3().setFromObject(n, true);
     for (let i = 0; i < 8; i++) {
       v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(V.camera);
-      if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { bad.push(`${n.name} 超出畫面`); break; }
+      if (!(Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) <= 1)) { bad.push(`${n.name} 超出畫面`); break; }
     }
   }
   return bad;
@@ -834,16 +871,22 @@ async function runDrive(name, options) {
   const { page, errors, context } = await open(name, `${base}/items/${slug}/index.html`, options);
   const out = [], add = (label, problems) => out.push([`${name}：${label}`, problems]);
   const { modes } = spec.drive;
-  const show = [], flow = [], move = [], back = [], still = [], ex = [];
+  const show = [], flow = [], move = [], modules = [], back = [], still = [], ex = [];
   const tap = async (selector) => { await page.locator(selector).click({ timeout: 5000 }); await settle(page); };
-  const press = (m) => tap(`[data-mode="${m.id}"]`);
+  const press = async (m) => {
+    const selector = `[data-mode="${m.id}"]`;
+    if (!m.modules) return tap(selector);
+    await page.locator(selector).click();
+    if (!await page.evaluate(() => { const v = window.__viewer; v.stepDrive(0); return v.drive.idle(false); })) still.push(`${m.name}：沒有直接切到結果`);
+    await settle(page);
+  };
   try {
     await settle(page);
-    const parked = await page.evaluate(pose), plain = await page.evaluate(readMaterials);
+    const parked = await page.evaluate(drivePose), plain = await page.evaluate(readMaterials);
     const camera = () => page.evaluate(() => [...window.__viewer.camera.position.toArray(), window.__viewer.camera.zoom].map((v) => v.toFixed(4)).join());
     const start = await camera();
     const restored = async (at) => {
-      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) back.push(`${at}：零件沒有回到原位`);
+      if (changed(await page.evaluate(drivePose), parked)) back.push(`${at}：零件沒有回到原位`);
       if ((await page.evaluate(readMaterials)).some((m, i) => m.opacity !== plain[i].opacity)) back.push(`${at}：透視沒有還原`);
       if (await page.evaluate(roadShown) || (await page.evaluate(flowsShown)).length) back.push(`${at}：道路或光點還在`);
       if (await camera() !== start) back.push(`${at}：鏡頭沒有回到原位`);
@@ -875,9 +918,13 @@ async function runDrive(name, options) {
         await page.waitForTimeout(700);
         if (!a.equals(await page.locator('.stage').screenshot())) still.push(`${m.name}：減少動態時畫面還在動`);
       }
-      const now = await page.evaluate(pose), wanted = new Set((m.moves ?? []).map((v) => v.part));
-      const moved = new Set(await page.evaluate(() => window.__viewer.nodes.filter((n) => { let on = false; n.traverse((o) => { if (Math.abs(o.quaternion.w) < 0.9999) on = true; }); return on; }).map((n) => n.name)));
-      for (const n of nodesOf(spec)) if (moved.has(n) !== wanted.has(n.replace(/_[LR]$/, ''))) move.push(`${m.name}：${n} ${moved.has(n) ? '不該動' : '沒有動'}`);
+      const now = await page.evaluate(drivePose), wanted = new Set((m.moves ?? []).map((v) => v.part));
+      if (m.modules) {
+        modules.push(...await page.evaluate(measureModules, { layout: moduleNodes(m.modules, parked), caption: m.caption }), ...await page.evaluate(offscreen));
+      } else now.forEach(({ name, turns }, i) => {
+        const turned = turns !== parked[i].turns;
+        if (turned !== wanted.has(name.replace(/_[LR]$/, ''))) move.push(`${m.name}：${name} ${turned ? '不該轉動' : '沒有轉動'}`);
+      });
       if (m.moves) {
         move.push(...await page.evaluate((ids) => ids.flatMap((id) => {
           const V = window.__viewer, [l, r] = V.nodes.filter((n) => n.userData.part === id).map((n) => new V.THREE.Box3().setFromObject(n, true));
@@ -885,7 +932,7 @@ async function runDrive(name, options) {
         }), [...wanted]));
         move.push(...(await page.evaluate(offscreen)).map((x) => `${m.name}：${x}`));
       }
-      if (m.moves && !now.some((p, i) => p !== parked[i])) move.push(`${m.name}：姿勢沒有變`);
+      if (m.moves && !changed(now, parked)) move.push(`${m.name}：姿勢沒有變`);
       await press(m);
       await restored(`再按一次「${m.name}」`);
     }
@@ -937,7 +984,7 @@ async function runDrive(name, options) {
       if (spec.parts.some((p) => p.shell)) {
         await press(m);
         await setRange(page, '#cut', 0.5);
-        if ((await page.evaluate(pose)).some((p, i) => p !== parked[i]) || await page.evaluate(roadShown)) ex.push(`${m.name}：切剖面時沒有先停放`);
+        if (changed(await page.evaluate(drivePose), parked) || await page.evaluate(roadShown)) ex.push(`${m.name}：切剖面時沒有先停放`);
         await press(m);
         if (await page.locator('#cut').inputValue() !== '0') ex.push(`${m.name}：進入情境時剖面沒有歸零`);
         await press(m);
@@ -948,6 +995,7 @@ async function runDrive(name, options) {
   add('道路、光點、透視、說明與按鈕正確', show);
   add('箭頭方向正確，反向時相反', flow);
   add('只有該動的零件會動，左右對稱且在畫面內', move);
+  if (modes.some((m) => m.modules)) add('模組分開', modules);
   add('減少動態時畫面靜止', still);
   add('情境中拆開或切剖面：先停放，零件不重疊、都點得到', ex);
   add('離開情境後完全還原', back);
@@ -955,17 +1003,114 @@ async function runDrive(name, options) {
   await context.close();
   return out;
 }
+// 每段取 32 格。用畫面本身的更新函式快轉，連說明文字一起驗。
+function measureAssembly({ id, layout, duration, groups }) {
+  const { THREE, nodes, drive, stepDrive, camera } = window.__viewer, bad = new Set(), corner = new THREE.Vector3();
+  const button = document.querySelector(`[data-mode="${id}"]`), text = document.querySelector('.modes small');
+  const last = Math.max(...groups.map((g) => g.order)), frames = 32, end = last * frames, dt = duration / end;
+  const parts = layout.map(({ name, order, shift, at }) => ({
+    node: nodes.find((n) => n.name === name), order, home: new THREE.Vector3(...at), offset: new THREE.Vector3(...shift), prev: 0,
+  }));
+  for (const p of parts) p.box = new THREE.Box3().setFromObject(p.node, true); // 零件只平移，包圍盒量一次就好
+  let lastMoving = 0;
+  const sample = (i, assembling) => {
+    stepDrive(assembling ? dt : dt / 2);
+    camera.zoom = drive.zoom;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    const t = i / frames, progress = new Map();
+    for (const p of parts) {
+      const { node, order, offset, home } = p, delta = node.getWorldPosition(new THREE.Vector3()).sub(home);
+      const u = order ? delta.dot(offset) / offset.lengthSq() : 0;
+      if (!(u >= -1e-6 && u <= 1 + 1e-6 && delta.distanceTo(offset.clone().multiplyScalar(u)) <= 1e-6)) bad.add(`${node.name} 位移超出 shift`);
+      for (let k = 0; k < 8; k++) {
+        corner.set(p.box[k & 1 ? 'max' : 'min'].x, p.box[k & 2 ? 'max' : 'min'].y, p.box[k & 4 ? 'max' : 'min'].z).add(delta).project(camera);
+        if (!(Math.max(Math.abs(corner.x), Math.abs(corner.y)) <= 1)) bad.add(`${node.name} 途中超出畫面`);
+      }
+      // 已裝的必須到位，還沒輪到的留在遠端，最後一段也要確實有移動。
+      if ((order <= t && u > 1e-6) || (order >= t + 1 && u < 1 - 1e-6) || (order === t + 0.5 && !(u > 0 && u < 1))) bad.add(`${node.name} 組裝順序不對（order ${order}）`);
+      if (progress.has(order) && Math.abs(progress.get(order) - u) > 1e-6) bad.add(`order ${order} 沒有一起動`);
+      progress.set(order, u);
+      // 平滑曲線斜率最多 1.5，反按前後也要連續。
+      const change = (u - p.prev) * (assembling ? -1 : 1);
+      if (change < -1e-6 || change > 1.5 / frames + 1e-6) bad.add(`${node.name} 位移跳動或方向不對`);
+      if (assembling && change > 1e-6) lastMoving = order;
+      p.prev = u;
+    }
+    if (assembling && i % frames === frames / 2) {
+      const names = new Set(groups.filter((g) => g.order === t + 0.5).map((g) => g.name));
+      const want = `裝上：${[...names].join('、')}（示意）`;
+      if (!text.offsetParent || text.textContent !== want) bad.add(`組裝說明應為「${want}」，實際為「${text.textContent}」`);
+    }
+  };
+  button.click();
+  for (let i = end - 1; i >= 0; i--) sample(i, false);
+  button.click();
+  for (let i = 1; i <= end; i++) {
+    sample(i, true);
+    if (i === frames / 2) {
+      button.click();
+      sample(i - 1, false);
+      button.click();
+      sample(i, true);
+    }
+  }
+  if (lastMoving !== last) bad.add(`最後裝的是 order ${lastMoving}，應為 ${last}`);
+  if (!drive.isHome || text.offsetParent) bad.add('組裝結束後沒有停放或說明仍在');
+  return [...bad];
+}
+
+// 切換與拆解走快速收回；滑桿在等待期間仍可改變目標。
+function measureModuleExit() {
+  const V = window.__viewer, { drive, stepDrive } = V, m = drive.mode, bad = [];
+  const next = drive.modes.find((x) => x.moves.length) ?? drive.modes.find((x) => !x.def.modules);
+  if (next) {
+    next.button.click();
+    for (let i = 0; i < 26; i++) {
+      stepDrive(0.05);
+      if (m.v && next.v) { bad.push('模組還沒歸位就開始其他動作'); break; }
+      if (document.querySelector('.modes small').textContent.startsWith('裝上')) { bad.push('切換情境時不該顯示組裝說明'); break; }
+    }
+    if (m.v || !next.v) bad.push('切換情境沒有快速收回模組並開始新動作');
+    m.button.click();
+    stepDrive(1.2);
+    stepDrive(m.def.modules.duration / 2);
+  }
+  const slider = document.querySelector('#explode');
+  for (const value of [0.4, 1]) {
+    slider.value = value;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    if (V.explode || !m.v) bad.push('拉滑桿時沒有先收回模組');
+  }
+  stepDrive(1.2);
+  if (!drive.isHome) bad.push('拉滑桿後模組沒有快速歸位');
+  return bad;
+}
+
 // 一般動態：輪子往前滾、光點真的在走、中途拆開會先停放
 async function runDriveMotion() {
   const { page, errors, context } = await open('情境動態', `${base}/items/${slug}/index.html`, { viewport: { width: 640, height: 600 }, reducedMotion: 'no-preference' });
-  const bad = [];
+  const bad = [], modules = [];
   const until = (fn, arg, what) => page.waitForFunction(fn, arg, { timeout: 25000, polling: 100 }).catch(() => bad.push(what));
-  const press = async (m) => { await page.locator(`[data-mode="${m.id}"]`).click(); await until(() => window.__viewer.settled, null, `${m.name}：沒有進入`); };
+  const press = async (m) => {
+    await page.locator(`[data-mode="${m.id}"]`).click();
+    if (m.modules) await page.evaluate((dt) => window.__viewer.stepDrive(dt), m.modules.duration / 2);
+    await until(() => window.__viewer.settled, null, `${m.name}：沒有進入`);
+  };
   try {
     await settle(page);
-    const parked = await page.evaluate(pose);
+    const parked = await page.evaluate(drivePose);
     for (const m of spec.drive.modes) {
       await press(m);
+      if (m.modules) {
+        modules.push(...await page.evaluate(measureModules, { layout: moduleNodes(m.modules, parked), caption: m.caption }), ...await page.evaluate(offscreen));
+        modules.push(...await page.evaluate(measureModuleExit));
+        await until(() => window.__viewer.explode === 1 && window.__viewer.settled, null, '模組收回後沒有依滑桿拆開');
+        bad.push(...await page.evaluate(measureOverlap));
+        await setRange(page, '#explode', 0);
+        if (changed(await page.evaluate(drivePose), parked)) bad.push('模組分開後拉滑桿再收回，零件沒有回到原位');
+        await press(m);
+      }
       const roll = await page.evaluate(() => {
         const { THREE, drive } = window.__viewer, before = drive.wheels.map((w) => w.item.node.quaternion.clone()), road = drive.road?.material.uniforms.travel.value;
         drive.step(0.02, false);
@@ -996,15 +1141,36 @@ async function runDriveMotion() {
       bad.push(...(await page.evaluate(measureOverlap)).map((x) => `${m.name}：${x}`));
       await page.locator('#toggle').click();
       await until(() => window.__viewer.explode === 0 && window.__viewer.settled, null, `${m.name}：沒有收回`);
-      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) bad.push(`${m.name}：收回後零件沒有回到原位`);
-      await press(m);
-      await page.locator(`[data-mode="${m.id}"]`).click();
+      if (changed(await page.evaluate(drivePose), parked)) bad.push(`${m.name}：收回後零件沒有回到原位`);
+      if (m.modules) {
+        const plan = { id: m.id, layout: moduleNodes(m.modules, parked), ...m.modules };
+        modules.push(...await page.evaluate(measureAssembly, plan));
+        // 分開時改成橫式，組裝途中再改回來
+        const resize = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(300); };
+        await press(m);
+        await resize(844, 390);
+        await until(() => window.__viewer.settled, null, `${m.name}：改視窗大小後沒有靜止`);
+        modules.push(...[...await page.evaluate(measureModules, { layout: plan.layout, caption: m.caption }), ...await page.evaluate(offscreen)].map((x) => `改視窗大小後：${x}`));
+        await page.locator(`[data-mode="${m.id}"]`).click();
+        await page.waitForTimeout(1500);
+        await resize(640, 600);
+        await until(() => window.__viewer.settled && window.__viewer.drive.isHome, null, `${m.name}：組裝途中改視窗大小後沒有裝完`);
+        if (changed(await page.evaluate(drivePose), parked)) modules.push('組裝途中改視窗大小後，零件沒有回到原位');
+        await resize(844, 390);
+        modules.push(...(await page.evaluate(measureAssembly, plan)).map((x) => `橫式：${x}`));
+        await resize(640, 600);
+      } else {
+        await press(m);
+        await page.locator(`[data-mode="${m.id}"]`).click();
+      }
       await until(() => window.__viewer.settled && window.__viewer.drive.isHome, null, `${m.name}：停放後沒有靜止`);
-      if ((await page.evaluate(pose)).some((p, i) => p !== parked[i])) bad.push(`${m.name}：停放後零件沒有回到原位`);
+      if (changed(await page.evaluate(drivePose), parked)) bad.push(`${m.name}：停放後零件沒有回到原位`);
     }
   } catch (e) { errors.push(e.message.split('\n')[0]); }
   await context.close();
-  return [['情境動態：輪子與光點方向正確、中途可拆開、停放後還原', [...bad, ...errors]]];
+  const out = [['情境動態：輪子與光點方向正確、中途可拆開、停放後還原', [...bad, ...errors]]];
+  if (spec.drive.modes.some((m) => m.modules)) out.push(['情境動態：模組組裝', modules]);
+  return out;
 }
 
 // ---------------------------------------------------------------- 火箭發射與回收

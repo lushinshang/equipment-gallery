@@ -1,0 +1,765 @@
+{
+  "title": "Tesla Cybercab",
+  "summary": "沒有方向盤的雙座無人計程車，2026 年起生產，前輪驅動。",
+  "confirmed": "2026-12-27",
+  "view": [
+    0.8,
+    0.75,
+    0.45
+  ],
+  "sources": {
+    "erg": {
+      "title": "Tesla Cybercab 緊急應變手冊（版本 003，2026-11-20）",
+      "url": "https://digitalassets.tesla.com/tesla-contents/image/upload/2026-cybercab-Emergency-Response-Guide.pdf",
+      "kind": "official",
+      "accessed": "2026-12-27"
+    },
+    "size": {
+      "title": "Not a Tesla App：訂購頁公布的尺寸與鏡頭",
+      "url": "https://www.notateslaapp.com/news/5045/cybercab-specs-revealed-including-warranty-range-and-charging",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "spec": {
+      "title": "Not a Tesla App：Supermanifold V3、線控轉向與座椅",
+      "url": "https://www.notateslaapp.com/news/4657/tesla-cybercab-specs-supermanifold-v3-no-rare-earth-magnets-more",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "line": {
+      "title": "Not a Tesla App：Munro 產線參觀整理",
+      "url": "https://www.notateslaapp.com/news/4937/tesla-cybercab-teardown-reveals-modular-battery-improved-inverter-more",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "tour": {
+      "title": "Electron Motion：Munro 產線參觀整理",
+      "url": "https://electronmotion.com/2026/10/26/munro-cybercab-factory-deep-dive/",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "tyre": {
+      "title": "Not a Tesla App：車輪設計專利與輪胎規格",
+      "url": "https://www.notateslaapp.com/news/4362/tesla-cybercab-patent-reveals-unique-wheel-design",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    }
+  },
+  "rights": {
+    "use": "零件的存在與位置，依下列來源查核後用自己的文字摘述，沒有轉貼手冊的圖片與步驟。3D 模型是自行建模的示意：長寬高依媒體轉述的訂購頁；軸距沒有查到官方數字，約 2.88 公尺是從緊急應變手冊的線圖量出的估計值；曲面參考手冊的外觀圖，並和側視、俯視線圖比對輪廓。車身字樣與標誌不呈現。",
+    "sources": [
+      "size",
+      "erg"
+    ],
+    "owners": "Tesla、Cybercab 等名稱與商標，以及手冊的文字和圖片，權利屬於 Tesla, Inc. 及其授權人；媒體報導屬於各媒體。"
+  },
+  "drive": {
+    "note": "情境為示意：車速、光點的速度與數量、車門與蓋子打開的角度都沒有來源。電流路徑依緊急應變手冊的高壓元件圖，車門開啟方向依同一份手冊；手冊寫車輪轉動時馬達會發電，減速回收的電流方向依此畫成示意。模組的分法依媒體整理的產線參觀：Electron Motion 分成前、後、左右側、中央、車頂，Not a Tesla App 則沒有提到車頂；車輪在倒數第二站才裝，兩篇都有寫。其他零件歸到哪一個模組、合成順序與移動方向為示意。",
+    "lane": 3.5,
+    "wheels": [
+      {
+        "part": "FrontWheel",
+        "radius": 0.3576
+      },
+      {
+        "part": "RearWheel",
+        "radius": 0.4017
+      }
+    ],
+    "modes": [
+      {
+        "id": "drive",
+        "name": "行駛",
+        "caption": "放電：電池 → 前馬達",
+        "speed": 6,
+        "xray": true,
+        "zoom": 0.92,
+        "sources": [
+          "erg"
+        ],
+        "toggle": {
+          "name": "減速回收",
+          "caption": "回收：前馬達 → 電池",
+          "speed": 2.5
+        },
+        "flows": [
+          {
+            "from": "HvBattery",
+            "to": "FrontDrive",
+            "path": [
+              [
+                -0.58,
+                0.417,
+                0.25
+              ],
+              [
+                -0.52,
+                0.6,
+                0.25
+              ],
+              [
+                1.02,
+                0.6,
+                0.25
+              ],
+              [
+                1.02,
+                0.017,
+                0.25
+              ],
+              [
+                1.18,
+                0.017,
+                0.27
+              ],
+              [
+                1.36,
+                0,
+                0.4
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "charge",
+        "name": "快充",
+        "caption": "充電：車尾充電口 → 電池",
+        "charge": true,
+        "xray": true,
+        "sources": [
+          "erg",
+          "size"
+        ],
+        "flows": [
+          {
+            "from": "ChargePort",
+            "to": "HvBattery",
+            "path": [
+              [
+                -2.0,
+                0.5,
+                0.38
+              ],
+              [
+                -1.91,
+                0.48,
+                0.31
+              ],
+              [
+                -1.51,
+                0.2,
+                0.25
+              ],
+              [
+                -1.51,
+                0.08,
+                0.25
+              ],
+              [
+                -0.98,
+                0.08,
+                0.25
+              ],
+              [
+                -0.98,
+                0.417,
+                0.27
+              ],
+              [
+                -0.73,
+                0.417,
+                0.38
+              ],
+              [
+                -0.3,
+                0.2,
+                0.27
+              ],
+              [
+                0.3,
+                0,
+                0.25
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "open",
+        "name": "開門展示",
+        "caption": "蝶翼門、引擎蓋、尾門打開",
+        "zoom": 0.68,
+        "sources": [
+          "erg",
+          "tour"
+        ],
+        "moves": [
+          {
+            "part": "Door",
+            "angle": 65
+          },
+          {
+            "part": "Hood",
+            "angle": -45
+          },
+          {
+            "part": "TrunkLid",
+            "angle": 60
+          }
+        ]
+      },
+      {
+        "id": "modules",
+        "name": "模組化組裝",
+        "caption": "分成 6 塊，各自做好再合起來",
+        "zoom": 0.44,
+        "sources": [
+          "tour",
+          "line"
+        ],
+        "modules": {
+          "duration": 7,
+          "groups": [
+            {
+              "name": "中央模組",
+              "parts": [
+                "HvBattery",
+                "Seats",
+                "HvCable"
+              ],
+              "shift": [
+                0,
+                0,
+                0
+              ],
+              "order": 0
+            },
+            {
+              "name": "前模組",
+              "parts": [
+                "FrontBody",
+                "Hood",
+                "FrontFascia",
+                "Fender",
+                "FrontDrive",
+                "ThermalModule",
+                "LowVoltageBattery",
+                "FrontAxle",
+                "Dashboard",
+                "Computer"
+              ],
+              "shift": [
+                1.6,
+                0,
+                0
+              ],
+              "order": 1
+            },
+            {
+              "name": "後模組",
+              "parts": [
+                "RearBody",
+                "RearFascia",
+                "TrunkLid",
+                "RearAxle",
+                "ChargePort"
+              ],
+              "shift": [
+                -1.6,
+                0,
+                0
+              ],
+              "order": 2
+            },
+            {
+              "name": "左右側模組",
+              "parts": [
+                "SideFrame",
+                "Door",
+                "RearQuarter"
+              ],
+              "shift": [
+                0,
+                1.4,
+                0
+              ],
+              "order": 3,
+              "mirror": true
+            },
+            {
+              "name": "車頂模組",
+              "parts": [
+                "Canopy"
+              ],
+              "shift": [
+                0,
+                0,
+                0.9
+              ],
+              "order": 4
+            },
+            {
+              "name": "車輪",
+              "parts": [
+                "FrontWheel"
+              ],
+              "shift": [
+                1.2,
+                0.8,
+                0
+              ],
+              "order": 5,
+              "mirror": true
+            },
+            {
+              "name": "車輪",
+              "parts": [
+                "RearWheel"
+              ],
+              "shift": [
+                -1.2,
+                0.8,
+                0
+              ],
+              "order": 5,
+              "mirror": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "FrontBody",
+      "name": "前車體",
+      "text": "車頭的承載結構，含鋁鑄件。媒體報導前、後車體不做電泳塗裝。形狀為示意。",
+      "status": "verified",
+      "evidence": "Not a Tesla App 寫前、後模組用鑄造鋁合金，所以不做電泳塗裝；Electron Motion 補充模組裡也用板材合金。兩篇都整理自 Munro Live 的產線參觀影片，沒有看過影片原文核對。",
+      "sources": [
+        "line",
+        "tour"
+      ],
+      "explode": [
+        1.0,
+        0,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "Hood",
+      "name": "引擎蓋",
+      "text": "下面是 48V 電池、空調壓縮機與高壓線，沒有引擎。行駛中偵測到撞上行人時，後緣會升起。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫引擎蓋下有低壓電池、空調壓縮機與高壓線路；行人保護系統會抬高引擎蓋後段。外板為塑膠，部分以玻璃纖維補強。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        0.6,
+        0,
+        1.9
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "FrontFascia",
+      "name": "前保桿與燈條",
+      "text": "車頭外皮、細長燈條與下方進氣口。進氣口內部為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊以燈條當作辨識特徵，並有車頭正面圖；外板為塑膠。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        1.6,
+        0,
+        0
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "Fender",
+      "name": "前葉子板與鏡頭",
+      "text": "前輪上方的外板，靠車門處有鏡頭。沒有後視鏡。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫前葉子板有鏡頭、沒有後視鏡，並附位置圖。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        0.5,
+        0.9,
+        0
+      ],
+      "stage": 0,
+      "shell": true,
+      "mirror": true
+    },
+    {
+      "id": "FrontDrive",
+      "name": "前驅動單元",
+      "text": "唯一的驅動單元，馬達與逆變器做在一起，裝在前輪之間。逆變器把電池的直流電變成交流電。內部為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫驅動單元在前輪之間，逆變器在驅動單元裡。媒體報導為單一永磁馬達、前輪驅動。",
+      "sources": [
+        "erg",
+        "spec"
+      ],
+      "explode": [
+        1.3,
+        0,
+        -0.9
+      ],
+      "stage": 3,
+      "inner": true
+    },
+    {
+      "id": "ThermalModule",
+      "name": "空調壓縮機與熱管理",
+      "text": "調節座艙與電池溫度。壓縮機直接鎖在冷媒歧管上。形狀為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊的俯視、側視圖標出壓縮機在驅動單元前方。媒體報導壓縮機直接裝在 Supermanifold 上，熱管理模組屬於前模組。高壓線的說法不一：手冊圖畫了從電池前緣到壓縮機的高壓線，Electron Motion 則寫不另外從電池拉線；這裡依手冊。",
+      "sources": [
+        "erg",
+        "tour",
+        "line"
+      ],
+      "explode": [
+        1.5,
+        0,
+        1.2
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "LowVoltageBattery",
+      "name": "48V 低壓電池",
+      "text": "供電給車門鎖、螢幕、座椅、車燈與氣囊。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫 48V 電池在引擎蓋下、靠近擋風玻璃，並列出供電項目。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        0.9,
+        0,
+        1.5
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "FrontAxle",
+      "name": "前懸吊與線控轉向",
+      "text": "前輪的懸吊與轉向機。轉向靠電子訊號控制，一般不裝方向盤。形狀為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊的底盤圖看得到前懸吊。媒體報導前懸吊為支柱式，線控轉向機在驅動單元後方。",
+      "sources": [
+        "erg",
+        "tour",
+        "spec"
+      ],
+      "explode": [
+        1.9,
+        0,
+        -0.7
+      ],
+      "stage": 2
+    },
+    {
+      "id": "Dashboard",
+      "name": "儀表板與中央螢幕",
+      "text": "橫向大螢幕在中央，沒有方向盤與踏板。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫螢幕橫放在內裝中央，一般不裝方向盤與踏板；儀表板橫梁由玻璃纖維補強塑膠與鋼製成。螢幕尺寸媒體寫 21 或 22 吋，說法不一，這裡不標。",
+      "sources": [
+        "erg",
+        "size",
+        "spec"
+      ],
+      "explode": [
+        0.4,
+        0,
+        1.35
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "Computer",
+      "name": "自駕電腦",
+      "text": "依鏡頭畫面控制車輛。放在哪裡沒有查到，位置與形狀都是示意。",
+      "status": "illustrative",
+      "evidence": "媒體報導使用以 Hardware 4 為基礎改良的電腦，但沒有說裝在車上哪裡；Electron Motion 只提到前模組送到總組裝線時，裡面的電腦（沒有指明是自駕電腦）已經接好並測試過。",
+      "sources": [
+        "spec",
+        "tour"
+      ],
+      "explode": [
+        1.05,
+        -0.55,
+        1.1
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "FrontWheel",
+      "name": "前輪與煞車",
+      "text": "18 吋輪圈，比後輪小。金色圓盤是可拆的輪圈蓋，後面的煞車靠電子訊號作動，沒有煞車油。",
+      "status": "verified",
+      "evidence": "緊急應變手冊有輪圈蓋與拆法。媒體報導前輪胎為 215/60 R18，每個卡鉗由各自的電動致動器帶動，沒有煞車總泵與煞車油。",
+      "sources": [
+        "erg",
+        "tyre",
+        "spec"
+      ],
+      "explode": [
+        1.5,
+        1.15,
+        -0.3
+      ],
+      "stage": 1,
+      "mirror": true
+    },
+    {
+      "id": "RearBody",
+      "name": "後車體",
+      "text": "車尾的承載結構與後車廂，含鋁鑄件。形狀為示意。",
+      "status": "verified",
+      "evidence": "Not a Tesla App 寫前、後模組用鑄造鋁合金；緊急應變手冊的底盤圖看得到後方的車架。後模組包含哪些零件，查到的文字沒有寫。",
+      "sources": [
+        "line",
+        "erg"
+      ],
+      "explode": [
+        -1.0,
+        0,
+        0
+      ],
+      "stage": 1
+    },
+    {
+      "id": "RearFascia",
+      "name": "後保桿與尾燈",
+      "text": "車尾外皮與尾燈。充電口做在後保桿上，尾門下方。",
+      "status": "verified",
+      "evidence": "緊急應變手冊有車尾正面圖，並寫充電口在後保桿、尾門下方。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        -1.95,
+        0,
+        -0.9
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "TrunkLid",
+      "name": "尾門",
+      "text": "往上掀開的後車廂蓋，沒有後窗。2026 年 11 月起生產的車，尾門嵌有 Starlink 裝置。",
+      "status": "verified",
+      "evidence": "緊急應變手冊有尾門打開的圖，並寫 2026 年 11 月起生產的車在尾門嵌入 Starlink；車窗說明只列擋風玻璃與車門玻璃，車尾圖上也沒有後窗。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        -1.1,
+        0,
+        1.3
+      ],
+      "stage": 0,
+      "shell": true
+    },
+    {
+      "id": "RearAxle",
+      "name": "後懸吊",
+      "text": "後輪的懸吊與彈簧。後輪沒有馬達。形狀為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊的底盤圖看得到後懸吊與彈簧；高壓元件清單只有前驅動單元，媒體也寫前輪驅動。懸吊形式沒有查到，不標示。",
+      "sources": [
+        "erg",
+        "tour"
+      ],
+      "explode": [
+        -1.9,
+        0,
+        -0.7
+      ],
+      "stage": 2
+    },
+    {
+      "id": "ChargePort",
+      "name": "充電口與後段高壓線",
+      "text": "在後保桿左側、尾門下方。電從這裡沿高壓線送進電池。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫充電口在後保桿、尾門下方，俯視圖畫出充電口在左側與通往電池的高壓線，手動釋放拉繩也在駕駛側後輪拱。Electron Motion 寫量產車用充電口；Tesla 稱車輛已為日後的自動充電做準備，但沒有公布無線充電的時程。",
+      "sources": [
+        "erg",
+        "tour"
+      ],
+      "explode": [
+        -1.7,
+        0,
+        -1.75
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "RearWheel",
+      "name": "後輪與煞車",
+      "text": "21 吋輪圈，比前輪大。煞車和前輪一樣是線控。",
+      "status": "verified",
+      "evidence": "緊急應變手冊有輪圈蓋與拆法，側視圖看得出後輪較大。媒體報導後輪胎為 225/60 R21，四輪都是線控煞車。",
+      "sources": [
+        "erg",
+        "tyre",
+        "spec"
+      ],
+      "explode": [
+        -1.5,
+        1.31,
+        -0.3
+      ],
+      "stage": 1,
+      "mirror": true
+    },
+    {
+      "id": "SideFrame",
+      "name": "側車體（車門環）",
+      "text": "圍住車門的整圈鋼骨，側面碰撞時保護座艙與電池。形狀為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫 A、B 柱與車門環為超高強度鋼。媒體報導內、外兩層各是一整件硼鋼，再合在一起。",
+      "sources": [
+        "erg",
+        "tour"
+      ],
+      "explode": [
+        0,
+        1.0,
+        0
+      ],
+      "stage": 1,
+      "mirror": true
+    },
+    {
+      "id": "Door",
+      "name": "蝶翼門",
+      "text": "往外上方掀開的電動車門，按 B 柱上的按鈕開門。轉軸角度為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫車門由 B 柱按鈕打開，手動開門時往外、往上推；門鉸鏈為鑄鋁。Electron Motion 稱為蝶翼門，Not a Tesla App 稱為鷗翼門。",
+      "sources": [
+        "erg",
+        "tour",
+        "line"
+      ],
+      "explode": [
+        0,
+        1.75,
+        0
+      ],
+      "stage": 0,
+      "shell": true,
+      "mirror": true
+    },
+    {
+      "id": "RearQuarter",
+      "name": "後側外板與飾板",
+      "text": "車門後方的塑膠外板。B 柱旁的黑色三角飾板看起來像車窗，其實是塑膠。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫外板為塑膠，B 柱飾板也是塑膠；飾板內側裝有感測器與鏡頭。黑色三角的形狀依手冊外觀圖。",
+      "sources": [
+        "erg"
+      ],
+      "explode": [
+        -0.9,
+        0.95,
+        0
+      ],
+      "stage": 0,
+      "shell": true,
+      "mirror": true
+    },
+    {
+      "id": "HvBattery",
+      "name": "高壓電池",
+      "text": "400V 鋰離子電池，外殼上蓋就是座艙地板。內部模組的排列為示意。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫 400V 液冷電池在座艙下方，外殼就是座艙地板，之間沒有另一層底板。媒體報導使用 4680 電池芯、鋼製外殼，壞掉的模組可單獨更換。",
+      "sources": [
+        "erg",
+        "line",
+        "tour"
+      ],
+      "explode": [
+        0,
+        0,
+        -0.95
+      ],
+      "stage": 1
+    },
+    {
+      "id": "Seats",
+      "name": "座椅",
+      "text": "只有兩個座位。兩張椅子一起前後移動，椅背可以各自調整。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫雙座，兩張座椅同時前後移動、椅背分別調整。Electron Motion 寫座椅裝在中央的電池模組上。",
+      "sources": [
+        "erg",
+        "tour"
+      ],
+      "explode": [
+        -0.25,
+        0,
+        1.35
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "HvCable",
+      "name": "前段高壓線與匯流排",
+      "text": "沿電池左側往前，把電送到驅動單元與壓縮機。",
+      "status": "verified",
+      "evidence": "緊急應變手冊的俯視圖標出電池左側與前緣的高壓線，並寫高壓線沿電池全長走在下側的保護擠型裡。壓縮機的供電說法不一：手冊圖畫了直達的高壓線，Electron Motion 寫由逆變器經小型接線盒供電；這裡依手冊。",
+      "sources": [
+        "erg",
+        "tour"
+      ],
+      "explode": [
+        -0.4,
+        0,
+        -1.95
+      ],
+      "stage": 2,
+      "inner": true
+    },
+    {
+      "id": "Canopy",
+      "name": "擋風玻璃與車頂",
+      "text": "擋風玻璃是膠合安全玻璃，車頂是不透明的金色外板。",
+      "status": "verified",
+      "evidence": "緊急應變手冊寫擋風玻璃為膠合安全玻璃，車窗清單沒有車頂玻璃，外觀圖的車頂與車身同為金色。Electron Motion 寫車子有一個「頂部」模組，但沒說明內容。",
+      "sources": [
+        "erg",
+        "tour"
+      ],
+      "explode": [
+        0,
+        0,
+        1.9
+      ],
+      "stage": 0,
+      "shell": true
+    }
+  ]
+}

@@ -320,8 +320,19 @@ export async function start(spec, modelUrl) {
 
   // ---------------------------------------------------------------- 操作
   const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
-  slider.addEventListener('input', () => { target = explode = +slider.value; if (explode) { rig?.snap(true); leaveShot(); } apply(); syncToggle(); });
+  let pendingSlide = false;
+  slider.addEventListener('input', () => {
+    target = +slider.value;
+    syncToggle();
+    // 模組先快速合起來，再直接套用滑桿最後的位置。
+    pendingSlide = !REDUCED && target > 0 && !!drive?.split;
+    if (pendingSlide) return;
+    explode = target;
+    if (explode) { rig?.snap(true); leaveShot(); }
+    apply();
+  });
   toggle.addEventListener('click', () => {
+    pendingSlide = false;
     target = target > 0.5 ? 0 : 1;
     if (target && flight?.seq) { flight.finish(); moved = true; }
     syncToggle();
@@ -383,17 +394,17 @@ export async function start(spec, modelUrl) {
   // 車輛情境：需要看到內部的情境會自動透視，離開時還原；使用者自己按過就照使用者的
   let autoXray = false, ownXray = false;
   const modeBar = el('div', { className: 'actions modes' });
-  function syncDrive() {
-    const m = drive.mode;
-    for (const x of drive.modes) x.button.setAttribute('aria-pressed', String(x === m));
+  function syncDrive(assembling = '') {
+    const m = assembling ? null : drive.mode;
+    for (const x of drive.modes) x.button.setAttribute('aria-pressed', String(x === drive.mode));
     reverseBtn.hidden = !m?.def.toggle;
     if (m?.def.toggle) reverseBtn.textContent = m.def.toggle.name;
     reverseBtn.setAttribute('aria-pressed', String(!!m?.reverse));
-    caption.hidden = !m;
-    if (m) caption.textContent = `${m.reverse ? m.def.toggle.caption : m.def.caption}（示意）`;
+    caption.hidden = !m && !assembling;
+    if (!caption.hidden) caption.textContent = `${assembling || (m.reverse ? m.def.toggle.caption : m.def.caption)}（示意）`;
     modeBar.hidden = held();
     stage.classList.toggle('sky', !!m?.def.speed); // 有路面時標籤加底色
-    if (!m) ownXray = false;
+    if (!drive.mode) ownXray = false;
     if (hasShell && m?.def.xray && !xray.on && !ownXray && m !== lastMode) { setXray(true); autoXray = true; }
     else if (autoXray && !m?.def.xray) { setXray(false); autoXray = false; }
     lastMode = m;
@@ -421,8 +432,9 @@ export async function start(spec, modelUrl) {
     drive.step(dt, h);
     if (explode === 0) drive.pose();
     zoom = drive.zoom;
-    const state = [drive.mode?.def.id, drive.mode?.reverse, h].join(',');
-    if (state !== lastDriveState) { syncDrive(); lastDriveState = state; }
+    const assembling = drive.assembling;
+    const state = [drive.mode?.def.id, drive.mode?.reverse, h, assembling].join(',');
+    if (state !== lastDriveState) { syncDrive(assembling); lastDriveState = state; }
     if (moved || !before) dirty = true; else cruise = true;
     moved = false;
   }
@@ -549,7 +561,8 @@ export async function start(spec, modelUrl) {
     if (launch) stepLaunch(dt);
     if (explode !== target && (!rig || explode > 0 || rig.isHome)) {
       const step = dt / 1.8;
-      explode = Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
+      explode = pendingSlide || Math.abs(target - explode) <= step ? target : explode + Math.sign(target - explode) * step;
+      pendingSlide = false;
       apply();
     }
     updateCamera(dt);
@@ -634,7 +647,7 @@ export async function start(spec, modelUrl) {
     root.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
   };
-  window.__viewer = { THREE, lookFrom, seek, flight, drive, launch, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
+  window.__viewer = { THREE, lookFrom, seek, stepDrive, flight, drive, launch, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
 }
 
 export function fail(error) {

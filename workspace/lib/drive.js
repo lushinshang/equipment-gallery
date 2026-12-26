@@ -1,4 +1,4 @@
-// 車輛情境：道路行駛、能量流、開門。只有 parts.json 填了 drive 的裝備才會用到。
+// 車輛情境：道路行駛、能量流、開門、模組化組裝。只有 parts.json 填了 drive 的裝備才會用到。
 // 轉軸來自模型（build.py 的 hinge／child），路徑、角度與速度來自 parts.json。
 import * as THREE from 'three';
 
@@ -32,10 +32,34 @@ export class Drive {
         return { item: this.items.get(node), angle: rad(angle ?? 0) };
       });
     };
+    // 模組移動整個零件，不需要轉軸。車輪等有轉軸的零件也能登記在這裡。
+    this.homes = new Map();
+    const stepsOf = ({ groups }) => {
+      const steps = [];
+      for (const { name, parts, order, shift, mirror } of groups) {
+        if (!order) continue; // 基準不動
+        const step = steps[order - 1] ??= { names: new Set(), shifts: [] };
+        step.names.add(name);
+        for (const id of parts) {
+          const part = spec.parts.find((p) => p.id === id);
+          for (const side of part.mirror ? ['_L', '_R'] : ['']) {
+            const node = root.getObjectByName(id + side), offset = world(shift);
+            if (mirror && side === '_R') offset.x *= -1;
+            // 世界座標的位移轉回父節點座標，只取旋轉與縮放。
+            node.parent.updateWorldMatrix(true, false);
+            offset.applyMatrix3(new THREE.Matrix3().setFromMatrix4(node.parent.matrixWorld).invert());
+            this.homes.set(node, node.position.clone());
+            step.shifts.push({ node, offset });
+          }
+        }
+      }
+      return steps;
+    };
     this.wheels = (this.def.wheels ?? []).flatMap((w) => find(w).map((m) => ({ item: m.item, radius: w.radius })));
     this.modes = this.def.modes.map((def) => ({
       def, v: 0, reverse: false, dir: 1,
       moves: (def.moves ?? []).flatMap(find),
+      steps: def.modules && stepsOf(def.modules),
       flows: (def.flows ?? []).map((f) => this.makeFlow(f, span, def.charge)),
     }));
     this.speed = 0;
@@ -48,7 +72,15 @@ export class Drive {
   // 有東西持續在動（行駛、光點），畫面要一直重畫
   get live() { return !this.reduced && this.modes.some((m) => m.v && (m.def.speed || m.flows.length)); }
   get isHome() { return !this.mode && this.modes.every((m) => m.v === 0); }
-  get zoom() { return this.modes.reduce((z, m) => z + ((m.def.zoom ?? 1) - 1) * smooth(m.v), 1); }
+  get split() { return this.modes.find((m) => m.steps && m.v); }
+  get assembling() {
+    const m = this.split;
+    if (!m || this.mode) return ''; // 切到別的情境是快速收回，不逐一唸出
+    const i = Math.min(m.steps.length - 1, Math.floor((1 - m.v) * m.steps.length));
+    return `裝上：${[...m.steps[i].names].join('、')}`;
+  }
+  // 模組的縮放只在最後裝的那一段變化：先拉遠再分開，全部裝好才拉近，途中不會跑出畫面
+  get zoom() { return this.modes.reduce((z, m) => z + ((m.def.zoom ?? 1) - 1) * smooth(m.steps ? Math.min(1, m.v * m.steps.length) : m.v), 1); }
   // held：正在拆解，一切要回到停放
   idle(held) { return !(held && this.mode) && this.modes.every((m) => m.v === this.want(m) && m.dir === this.wantDir(m)); }
 
@@ -61,8 +93,16 @@ export class Drive {
     if (held) this.mode = null;
     if (this.reduced) { this.snap(held); return; }
     this.time += dt;
+    // 進出模組情境都先等上一個動作收完，反按同一個情境則直接沿原路折返。
+    const wait = this.mode && this.modes.some((m) => m !== this.mode && m.v && (m.steps || this.mode.steps));
     for (const m of this.modes) {
-      m.v = toward(m.v, this.want(m), dt / TRAVEL);
+      if (wait && m === this.mode) continue;
+      let seconds = TRAVEL;
+      if (m.steps) {
+        const { duration } = m.def.modules;
+        seconds = m === this.mode ? duration / 2 : held || this.mode ? TRAVEL : duration;
+      }
+      m.v = toward(m.v, this.want(m), dt / seconds);
       m.dir = toward(m.dir, this.wantDir(m), (2 * dt) / TURN);
       for (const f of m.flows) f.phase += FLOW * m.dir * dt;
     }
@@ -86,6 +126,7 @@ export class Drive {
   }
 
   neutral() {
+    for (const [node, home] of this.homes) node.position.copy(home);
     for (const it of this.items.values()) { it.node.position.copy(it.home); it.node.quaternion.identity(); it.angle = 0; }
     this.group.visible = false;
   }
@@ -93,7 +134,18 @@ export class Drive {
   pose() {
     this.neutral();
     this.show();
-    if (this.isHome) return;
+    // 換情境的交界也要精確停在原位，不用零角度繞轉軸算一次。
+    if (!this.modes.some((m) => m.v)) return;
+    const split = this.split;
+    if (split) {
+      // 每個順序各佔一段；組裝與分開共用同一條路徑。
+      const done = (1 - split.v) * split.steps.length;
+      split.steps.forEach(({ shifts }, i) => {
+        const k = smooth(THREE.MathUtils.clamp(i + 1 - done, 0, 1));
+        for (const { node, offset } of shifts) node.position.addScaledVector(offset, k);
+      });
+      return;
+    }
     for (const m of this.modes) for (const { item, angle } of m.moves) item.angle += angle * smooth(m.v);
     for (const w of this.wheels) w.item.angle += this.angle / w.radius; // angle 是走過的距離
     const v = new THREE.Vector3();

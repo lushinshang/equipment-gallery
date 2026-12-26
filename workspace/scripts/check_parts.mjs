@@ -5,11 +5,48 @@ import { CARD, DURATION } from '../lib/timeline.js';
 
 const KINDS = ['official', 'manual', 'media', 'reference'];
 
-// drive：車輛情境（行駛、能量流、開門）
-function checkDrive({ drive, motions }, { need, seen, sources, used }) {
+const namesOf = (p) => p.mirror ? [`${p.id}_L`, `${p.id}_R`] : [p.id];
+const point = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+
+function checkModules(m, parts, at, need) {
+  const { duration, groups } = m.modules ?? {};
+  need(m.speed === undefined && m.flows === undefined && m.moves === undefined, `${at}：modules 不可與 speed、flows、moves 並用`);
+  need(Number.isFinite(duration) && duration > 0, `${at}：modules.duration 要大於 0`);
+  need(Array.isArray(groups) && groups.length >= 2, `${at}：modules.groups 至少要有兩組`);
+  if (!Array.isArray(groups)) return;
+  const orders = new Set(), owned = new Set();
+  groups.forEach((g, i) => {
+    const { name, shift, order, mirror, parts: ids } = g ?? {}, here = `${at} 模組 ${name || i + 1}`;
+    need(typeof name === 'string' && name.trim(), `${here}：缺 name`);
+    need(point(shift), `${here}：shift 要是 [前, 左, 上] 三個數字`);
+    need(Number.isInteger(order) && order >= 0, `${here}：order 要是 0 以上的整數`);
+    orders.add(order);
+    need(mirror === undefined || typeof mirror === 'boolean', `${here}：mirror 要是 true 或 false`);
+    if (point(shift)) {
+      const zero = shift.every((v) => v === 0);
+      need(order === 0 ? zero : !zero, `${here}：order 為 0 時 shift 要全為 0，其他不可全為 0`);
+      need(!mirror || shift[1] !== 0, `${here}：mirror 模組的 shift 左右分量不可為 0`);
+    }
+    need(Array.isArray(ids) && ids.length, `${here}：parts 至少要有一個零件`);
+    if (!Array.isArray(ids)) return;
+    for (const id of ids) {
+      const part = parts.find((p) => p.id === id);
+      if (!part) { need(false, `${here}：零件 ${id} 不存在`); continue; }
+      need(!mirror || part.mirror === true, `${here}：${id} 不是成對的 mirror 零件`);
+      for (const node of namesOf(part)) {
+        need(!owned.has(node), `${here}：${node} 重複歸屬`);
+        owned.add(node);
+      }
+    }
+  });
+  need(orders.size >= 2 && [...orders].every((_, i) => orders.has(i)), `${at}：模組 order 要從 0 開始連續，至少要有 0 和 1`);
+  for (const node of parts.flatMap(namesOf)) need(owned.has(node), `${at}：${node} 沒有歸屬任何模組`);
+}
+
+// drive：車輛情境（行駛、能量流、開門、模組化組裝）
+function checkDrive({ drive, motions, parts = [] }, { need, seen, sources, used }) {
   need(!motions, 'drive 與 motions 只能擇一');
   const { note, lane, wheels = [], modes = [] } = drive ?? {};
-  const point = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
   need(note, 'drive 缺 note（哪些有來源、哪些是示意）');
   need(lane === undefined || lane > 0, 'drive.lane 要是大於 0 的車道寬（公尺）');
   for (const w of wheels) need(seen.has(w.part) && w.radius > 0, `drive.wheels 裡的 ${w.part}：零件不存在，或缺 radius`);
@@ -19,7 +56,8 @@ function checkDrive({ drive, motions }, { need, seen, sources, used }) {
     const at = `情境 ${m.id ?? '?'}`;
     need(/^[a-z][a-z0-9-]*$/.test(m.id ?? '') && !ids.has(m.id) && m.name && m.caption, `${at}：id（小寫、不重複）、name、caption 都要填`);
     ids.add(m.id);
-    need(m.flows?.length || m.moves?.length || m.speed, `${at}：要有 flows、moves 或 speed`);
+    need(m.flows?.length || m.moves?.length || m.speed || m.modules, `${at}：要有 flows、moves、speed 或 modules`);
+    if (m.modules !== undefined) checkModules(m, parts, at, need);
     need(m.speed === undefined || (m.speed > 0 && wheels.length > 0), `${at}：speed 要大於 0，並填 drive.wheels`);
     need(m.zoom === undefined || (m.zoom >= 0.3 && m.zoom <= 1), `${at}：zoom 要在 0.3 到 1 之間`);
     need(!m.toggle || (m.toggle.name && m.toggle.caption && m.flows?.length), `${at}：toggle 要有 name、caption，而且情境要有 flows`);
@@ -146,7 +184,7 @@ export function checkParts(spec, { draft = false } = {}) {
   return errors;
 }
 
-export const nodesOf = (spec) => spec.parts.flatMap((p) => (p.mirror ? [`${p.id}_L`, `${p.id}_R`] : [p.id]));
+export const nodesOf = (spec) => spec.parts.flatMap(namesOf);
 
 if (process.argv[1] === import.meta.filename) {
   const [slug, flag] = process.argv.slice(2);
