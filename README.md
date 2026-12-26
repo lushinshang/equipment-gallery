@@ -11,7 +11,7 @@
 | 裝備 | 零件 | 線上頁面 |
 | --- | --- | --- |
 | F-16V Block 70 戰鬥機 | 21 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/f-16v-block70/) |
-| 康定級飛彈巡防艦（另一個 repo） | 21 項裝備 | [開啟](https://lushinshang.github.io/kangding-3d-lab/kangding_v2.html) |
+| 康定級飛彈巡防艦 | 21 項裝備 | [開啟](https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html) |
 
 ## 可以做什麼
 
@@ -53,8 +53,18 @@ docker compose up -d                 # 開啟 http://localhost:5174/
 ./verify.sh f-16v-block70            # 自動驗證
 ```
 
-每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。飛行與動作是選填，寫在 `parts.json` 的 `scene` 與 `motions`。要加起降，再填 `motions.runway`。放在別處的作品，在 `workspace/links/` 加一個 `.json` 與同名 `.jpg` 就會出現在首頁。
+每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。飛行與動作是選填，寫在 `parts.json` 的 `scene` 與 `motions`。要加起降，再填 `motions.runway`。康定級是較早的作品，有自己的程式與環境，放在 [`kangding/`](./kangding/README.md)：
+
+```bash
+cd kangding/docker-3d-lab
+docker compose up -d                 # 開啟 http://localhost:5173/kangding_v2.html
+./verify.sh                          # 自動驗證，約 4 分鐘
+```
+
+本機的首頁（5174）連不到康定級，合併後的網站才連得到。推送到 `main` 後，GitHub Actions 會用 `build-site.sh` 把兩邊組成一個網站。
+
+放在別處的作品，在 `workspace/links/` 加一個 `.json` 與同名 `.jpg` 就會出現在首頁。
 
 ## 授權
 
-本專案以 [MIT](./LICENSE) 授權。使用的第三方程式（改自 open-3d-skills 的 `explode.js`、three.js、meshoptimizer）授權見 [`licenses.txt`](./workspace/public/licenses.txt)。
+本專案以 [MIT](./LICENSE) 授權。使用的第三方程式（改自 open-3d-skills 的 `explode.js`、three.js、meshoptimizer、three-mesh-bvh）授權見 [`licenses.txt`](./workspace/public/licenses.txt)。

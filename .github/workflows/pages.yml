@@ -16,9 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: workspace
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +23,10 @@ jobs:
           node-version: "22"
       # 依鎖定檔安裝，不執行套件的安裝腳本
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run build
+        working-directory: workspace
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: kangding/docker-3d-lab/workspace
+      - run: ./build-site.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: workspace/dist
