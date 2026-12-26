@@ -5,59 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
   <title>Tesla Model Y（2025 年後）｜分解圖</title>
-  <style>
-    #bom { padding: 18px 24px 24px; border-top: 1px solid var(--line); background: var(--panel); overflow-wrap: anywhere; }
-    #bom h2 { margin: 0; font: 600 19px/1.4 "Songti TC", "Noto Serif TC", serif; }
-    #bom > p { margin: 4px 0 12px; font-size: 13px; color: var(--muted); }
-    #bom input { font: inherit; font-size: 16px; width: min(100%, 340px); min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: inherit; }
-    #bom details { border-bottom: 1px solid var(--line); }
-    #bom summary { cursor: pointer; padding: 9px 0; }
-    #bom summary small { margin-left: 8px; color: var(--muted); }
-    #bom ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 6px 24px; font-size: 14px; line-height: 1.5; }
-    #bom li small { display: block; color: var(--muted); font-size: 12px; }
-    #bom li i { font-style: normal; font-size: 12px; color: var(--accent); }
-  </style>
 </head>
 <body>
   <script type="module">
     import spec from './parts.json';
     import model from './model.glb?url';
-    import bom from './bom.json';
     import { start, fail } from '../../lib/viewer.js';
-    start(spec, model).then(showBom).catch(fail);
-
-    // 維修手冊零件清單：放在頁尾上方，依組件展開
-    function showBom() {
-      const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-      const count = make('p', { role: 'status' });
-      const search = make('input', { type: 'search', placeholder: '搜尋零件，例：氣囊、Octovalve', ariaLabel: '搜尋零件清單' });
-      const groups = spec.parts.map((part) => {
-        const rows = bom.items.filter((i) => i.part === part.id).map((i) => ({
-          text: `${i.zh} ${i.name}`.toLowerCase(),
-          row: make('li', {}, make('a', { href: bom.base + i.page, target: '_blank', rel: 'noopener', textContent: i.zh }),
-            ...(i.variant ? [' ', make('i', { textContent: '版本未確認' })] : []), make('small', { textContent: i.name, lang: 'en' })),
-        }));
-        const total = make('small');
-        return { rows, total, box: make('details', {}, make('summary', {}, part.name, total), make('ul', {}, ...rows.map((r) => r.row))) };
-      });
-      const filter = () => {
-        const q = search.value.trim().toLowerCase();
-        let all = 0;
-        for (const { rows, total, box } of groups) {
-          let n = 0;
-          for (const r of rows) if (!(r.row.hidden = !r.text.includes(q))) n++;
-          total.textContent = `${n} 項`;
-          box.hidden = !n;
-          box.open = !!q;
-          all += n;
-        }
-        count.textContent = q ? `找到 ${all} 項` : `共 ${all} 項，依 ${groups.length} 個組件分類。點名稱可看原廠維修手冊（英文）。`;
-      };
-      search.addEventListener('input', filter);
-      filter();
-      document.querySelector('footer').before(make('section', { id: 'bom' }, make('h2', { textContent: '零件清單（BOM）' }),
-        make('p', { textContent: `${bom.note}標「版本未確認」的項目，手冊列有多種版本，台灣版用哪一種還沒查到。本站與 Tesla 無關。` }), search, count, ...groups.map((g) => g.box)));
-    }
+    start(spec, model).catch(fail);
   </script>
 </body>
 </html>

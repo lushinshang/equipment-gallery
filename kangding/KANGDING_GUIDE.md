@@ -4,7 +4,7 @@
 
 ## 1. 快速開啟
 
-線上版（免安裝）：<https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html>，也可以從[裝備分解圖首頁](https://lushinshang.github.io/equipment-gallery/)進入。頁面左上角的「全部裝備」可回到首頁；本機版（5173）沒有這個首頁，連結會開到環境測試場景。
+線上版（免安裝）：<https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html>，也可以從[裝備分解圖首頁](https://lushinshang.github.io/equipment-gallery/)進入。頁面左上角的「全部裝備」可回到首頁；本機版（5173）沒有這個首頁，連結會開到環境測試場景。標題旁的「資料來源」列出裝備位置的來源、權利說明與未查證的項目。
 
 本機版：確認 Docker 容器正在執行後，在瀏覽器開啟：
 

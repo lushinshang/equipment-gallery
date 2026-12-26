@@ -1,6 +1,6 @@
 # 康定級飛彈巡防艦｜3D 展示
 
-這個資料夾記錄了從觀看 YouTube 影片《Claude Opus 5.6＋three.js：不用 Blender 就能做 3D？實測＋用法全拆解》，到實際建置並驗證 **原生 arm64 Docker 3D 環境（Node.js 22 + Blender 4.3.2 headless + three.js + Vite + Playwright SwiftShader）** 的完整過程與成果。2026-12-26 從 lushinshang/kangding-3d-lab 搬到這裡。
+這個資料夾記錄了從觀看 YouTube 影片《Claude Opus 5.6＋three.js：不用 Blender 就能做 3D？實測＋用法全拆解》，到實際建置並驗證 **原生 arm64 Docker 3D 環境（Node.js 22 + Blender 4.3.2 headless + three.js + Vite + Playwright SwiftShader）** 的完整過程與成果。2026-12-26 從 lushinshang/kangding-3d-lab 搬到這裡。裝備資料由 AI 查詢網路公開資料整理，可能有錯，請以原始來源為準。
 
 ## 目錄索引
 
@@ -27,7 +27,7 @@
 - 環境介紹與使用方式：<https://lushinshang.github.io/equipment-gallery/kangding/guide.html>
 - 裝備分解圖首頁（康定級與其他裝備）：<https://lushinshang.github.io/equipment-gallery/>
 
-以上各頁都有「全部裝備」連結，可回到裝備分解圖首頁。
+以上各頁都有「全部裝備」連結，可回到裝備分解圖首頁。資料來源與權利說明：<https://lushinshang.github.io/equipment-gallery/kangding/sources.html>
 
 推送到 `main` 後由 GitHub Actions 自動部署。
 

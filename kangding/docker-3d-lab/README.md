@@ -26,6 +26,7 @@ docker-3d-lab/
     ├── index.html            # 基礎測試頁（test.glb）
     ├── kangding.html         # 康定級 V1（9 部件對照組）
     ├── kangding_v2.html      # 康定級 V3.3（25 節點／21 項裝備可拆解／雙構型／台灣海峽 God's Eye／全套動畫）
+    ├── sources.html          # 資料來源與權利說明
     ├── src/
     │   ├── main.js
     │   ├── kangding.js

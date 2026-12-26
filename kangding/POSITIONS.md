@@ -3,6 +3,8 @@
 > 查證日期：2026-12-26。建模與派工時，裝備的位置與數量以本表為準；顯示文字以 [`GLOSSARY.md`](./GLOSSARY.md) 為準。
 > V3.3 模型已依本表修正；`docker-3d-lab/workspace/scripts/check_positions.mjs` 會在驗證時逐項檢查。
 
+> 改動本表時，網頁 `docker-3d-lab/workspace/sources.html` 要一起改。
+
 **來源**
 
 - **[W]** [維基百科：康定級巡防艦](https://zh.wikipedia.org/zh-tw/%E5%BA%B7%E5%AE%9A%E7%B4%9A%E5%B7%A1%E9%98%B2%E8%89%A6)

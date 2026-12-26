@@ -2,6 +2,8 @@
 
 用瀏覽器把裝備拆開來看的互動 3D 圖鑑。可以拆解、透視外殼、切剖面，點零件會顯示說明與資料來源；F-16V 還能在跑道起降、在空中飛行，Model Y 可以看行駛與充電時電往哪裡流。
 
+本專案由 AI 查詢網路公開資料製作，可能有錯，請以原始來源為準。
+
 **線上版**：<https://lushinshang.github.io/equipment-gallery/>
 
 | F-16V Block 70 | Tesla Model Y | 康定級飛彈巡防艦 |
@@ -13,7 +15,7 @@
 | 裝備 | 零件 | 線上頁面 |
 | --- | --- | --- |
 | F-16V Block 70 戰鬥機 | 21 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/f-16v-block70/) |
-| Tesla Model Y（2025 年後） | 24 件，另附 667 項零件清單 | [開啟](https://lushinshang.github.io/equipment-gallery/items/tesla-model-y-2025/) |
+| Tesla Model Y（2025 年後） | 24 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/tesla-model-y-2025/) |
 | 康定級飛彈巡防艦 | 21 項裝備 | [開啟](https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html) |
 
 ## 可以做什麼
@@ -35,7 +37,7 @@
 
 ## 資料可信度
 
-每個零件都標明查證狀態，來源列在頁面下方與各裝備的 `parts.json`。
+F-16V 與 Model Y 的每個零件都標明查證狀態，頁面下方有零件表、資料來源與權利說明，資料存在各裝備的 `parts.json`。康定級的來源列在它的「資料來源」頁。
 
 | 狀態 | 意思 |
 | --- | --- |
@@ -48,7 +50,7 @@
 - 飛行動作為示意：主起落架向前收、前起落架向後收、減速板上下對開（最大 60 度）、襟副翼位置，依 Aircraft Information 對 F-16 系列的說明；滾轉時各舵面的偏轉角度與搭配、動畫速度、火焰外觀為示意。
 - 起降動作參考 F-16 系列資料。進場攻角 11 度與後燃器起飛（軍用推力的滑跑距離超過跑道一半時使用），依美國空軍 AFI 11-2F-16V3（2013 年版）。著地前打開減速板、著地後保持抬頭減速，依美國空軍 F-16C 事故調查報告（2011）。襟副翼最多放下 20 度，依 Aircraft Information。
 - 動畫簡化了進場姿態，直接把 11 度攻角當成機身抬頭角度。起飛抬頭 10 度、起降時間與速度、跑道外觀為示意。
-- Model Y 的長寬高、軸距與前後懸依 Tesla 車主手冊；曲面、內部形狀、車速、光點速度與數量、前後馬達的電力分配、開門角度為示意。零件清單由公開的維修手冊條目整理，不是官方 BOM。本站與 Tesla 無關。
+- Model Y 的長寬高、軸距與前後懸依 Tesla 車主手冊；曲面、內部形狀、車速、光點速度與數量、前後馬達的電力分配、開門角度為示意。外形完成後，曾和 Tesla 緊急應變手冊的側視、俯視線圖比對輪廓。零件表由本站自行整理，不是官方 BOM。
 - F-16V 的外形比例參考早期 F-16 的三視圖，沒有和 Block 70 實機照片比對過。
 
 ## 在本機執行
@@ -75,4 +77,8 @@ docker compose up -d                 # 開啟 http://localhost:5173/kangding_v2.
 
 ## 授權
 
-本專案以 [MIT](./LICENSE) 授權。使用的第三方程式（改自 open-3d-skills 的 `explode.js`、three.js、meshoptimizer、three-mesh-bvh）授權見 [`licenses.txt`](./workspace/public/licenses.txt)。
+本專案自己的程式與模型以 [MIT](./LICENSE) 授權。裝備名稱、商標，以及來源文件的文字和圖片屬於各權利人，不在 MIT 授權範圍內。
+
+這是個人製作的非官方專案，與 Tesla、Lockheed Martin、各國軍方和其他權利人沒有合作或授權關係。列出來源是為了讓人查證，不代表已取得授權。權利人或讀者有疑慮，請到 [Issues](https://github.com/lushinshang/equipment-gallery/issues) 提出；收到權利人通知，會先下架有疑慮的內容再確認。
+
+使用的第三方程式（改自 open-3d-skills 的 `explode.js`、three.js、meshoptimizer、three-mesh-bvh）授權見 [`licenses.txt`](./workspace/public/licenses.txt)。

@@ -95,6 +95,24 @@ function findClickPoints() {
   return out;
 }
 const readMaterials = () => window.__viewer.nodes.flatMap((n) => { const out = []; n.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => out.push({ part: n.userData.part, shell: n.userData.shell, opacity: m.opacity, emissive: m.emissive.getHexString() }))); return out; });
+// 零件表、每一筆來源、權利說明與聯絡方式都要直接看得到，不能收合或藏起來
+function measureAbout({ parts, sources, rights }) {
+  const root = document.querySelector('#about'), bad = [];
+  if (!root) return ['沒有這個區塊'];
+  const shown = (e) => e?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().height > 0;
+  const rows = [...root.querySelectorAll('tbody tr')].filter(shown);
+  if (rows.length !== parts.length) bad.push(`零件表 ${rows.length} 列，應為 ${parts.length}`);
+  for (const [id, s] of Object.entries(sources)) {
+    const li = root.querySelector(`#source-${id}`);
+    if (!shown(li) || !li.textContent.includes(s.title) || !li.textContent.includes(s.accessed)) bad.push(`看不到來源「${s.title}」`);
+    else if ((li.querySelector('a')?.href ?? '') !== (s.url ? new URL(s.url).href : '')) bad.push(`來源「${s.title}」的連結不對`);
+  }
+  const text = [...root.querySelectorAll('dd')].filter(shown).map((e) => e.textContent).join('');
+  for (const [k, v] of Object.entries({ 使用方式: rights.use, 權利人: rights.owners, 非官方聲明: '非官方' })) if (!text.includes(v)) bad.push(`看不到${k}`);
+  if (!shown(root.querySelector('.made-by-ai')) || !root.querySelector('.made-by-ai').textContent.includes('AI 查詢網路')) bad.push('看不到「AI 查詢網路資料製作」');
+  if (!shown(root.querySelector('dd a[href*="/issues"]'))) bad.push('看不到聯絡方式');
+  return bad;
+}
 const homePositions = () => window.__viewer.nodes.map((n) => n.position.toArray().map((x) => x.toFixed(5)).join());
 
 async function open(name, url, options) {
@@ -143,6 +161,7 @@ async function run(name, options, desktop) {
   await page.screenshot({ path: `${shots}/${name}_0.png` });
   add('畫面有內容', await contrast(page));
   add('沒有水平捲動', await wide(page));
+  add('頁面直接列出零件表、來源與權利說明', await page.evaluate(measureAbout, spec));
   if (!spec.drive && await page.locator('.modes').count()) add('沒有設定情境，就不該有情境鈕', ['出現了情境鈕']);
   if (!spec.motions && await page.locator('#fly').count()) add('沒有設定動作，就不該有飛行鈕', ['出現了飛行鈕']);
   if (spec.motions && !spec.motions.runway) add('飛行鈕文字正確', await page.evaluate(() => document.querySelector('#fly')?.textContent === '飛行' ? [] : ['應顯示「飛行」']));

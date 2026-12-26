@@ -15,6 +15,9 @@ const NARROW = matchMedia('(max-width: 1000px), (max-height: 560px)');
 const LABEL_COLUMN = 150; // 兩側留給標籤的寬度
 const PAPER = '#e8ecee';
 const STATUS = { verified: '已查證', family: '同系列資料：來源說的是同系列其他型號', illustrative: '示意，未查證' };
+const KINDS = { official: '官方網站與文件', manual: '原廠維修手冊', media: '媒體報導', reference: '百科與專業網站' };
+const MADE_BY_AI = '本站由 AI 查詢網路公開資料製作，可能有錯，請以原始來源為準。';
+const ISSUES = 'https://github.com/lushinshang/equipment-gallery/issues';
 const toWorld = ([f, s, z]) => [s, z, f]; // 建模座標 (前, 左, 上) → three.js (X 左, Y 上, Z 前)
 
 function el(tag, attrs = {}, ...children) {
@@ -22,6 +25,33 @@ function el(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs)) k in node ? (node[k] = v) : node.setAttribute(k, v);
   node.append(...children);
   return node;
+}
+
+const sourceLink = (s) => (s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener', textContent: s.title }) : s.title);
+
+// 頁面下方：零件表、資料來源與權利說明。不收合，讓人直接看得到
+function about(spec) {
+  const groups = Object.entries(KINDS).map(([kind, name]) => [kind, name, Object.entries(spec.sources).filter(([, s]) => s.kind === kind)]).filter(([, , list]) => list.length);
+  const number = new Map(groups.flatMap(([, , list]) => list).map(([id], i) => [id, i + 1]));
+  const refs = (ids = []) => ids.map((id) => el('a', { href: `#source-${id}`, textContent: `[${number.get(id)}]`, ariaLabel: `來源 ${number.get(id)}` }));
+  const row = (p) => el('tr', {},
+    el('th', { scope: 'row', textContent: p.name }), el('td', { textContent: STATUS[p.status] }), el('td', { textContent: p.evidence ?? '沒有找到來源' }),
+    el('td', {}, ...refs(p.sources)));
+  return el('section', { className: 'about', id: 'about' },
+    el('p', { className: 'made-by-ai', textContent: MADE_BY_AI }),
+    el('h2', { textContent: `零件表（${spec.parts.length} 件）` }),
+    el('p', { textContent: '本站自行整理，不是原廠零件清單，沒有料號與數量。方括號是下方資料來源的編號。' }),
+    el('table', {}, el('thead', {}, el('tr', {}, ...['零件', '查證狀態', '依據', '來源'].map((t) => el('th', { scope: 'col', textContent: t })))), el('tbody', {}, ...spec.parts.map(row))),
+    el('h2', { textContent: '資料來源與權利說明' }),
+    el('dl', {},
+      el('dt', { textContent: '怎麼使用來源' }), el('dd', {}, spec.rights.use, ...refs(spec.rights.sources)),
+      el('dt', { textContent: '權利屬於誰' }), el('dd', { textContent: spec.rights.owners }),
+      el('dt', { textContent: '本站的立場' }), el('dd', { textContent: '個人製作的非官方網站，不收費、沒有廣告，與上述公司和機構沒有合作或授權關係。列出來源是為了讓人查證，不代表已取得授權。' }),
+      el('dt', { textContent: '有疑慮時' }), el('dd', {}, '權利人或讀者可到 ', el('a', { href: ISSUES, target: '_blank', rel: 'noopener', textContent: 'GitHub Issues' }), ' 提出。收到權利人通知，會先下架有疑慮的內容再確認。')),
+    ...groups.flatMap(([kind, name, list]) => [
+      el('h3', { textContent: `${name}（${list.length}）` }),
+      ...(kind === 'manual' ? [el('p', { textContent: spec.rights.manual })] : []),
+      el('ol', { start: number.get(list[0][0]) }, ...list.map(([id, s]) => el('li', { id: `source-${id}` }, sourceLink(s), s.section ? `，章節 ${s.section}` : '', `（查閱 ${s.accessed}）`)))]));
 }
 
 export async function start(spec, modelUrl) {
@@ -49,11 +79,10 @@ export async function start(spec, modelUrl) {
   document.body.append(
     el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary })),
     el('main', {}, stage, controlsBar, el('aside', {}, card, el('h2', { textContent: '零件' }), list)),
+    about(spec),
     el('footer', {},
       el('p', { textContent: '依公開資料製作的外觀示意模型，不可作為製造、維修或操作依據。' }),
       ...[spec.motions, spec.drive].filter(Boolean).map((m) => el('p', { textContent: m.note })),
-      el('details', {}, el('summary', { textContent: `資料來源（${Object.keys(spec.sources).length}）` }),
-        el('ol', {}, ...Object.values(spec.sources).map((s) => el('li', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', textContent: s.title }), `（查閱 ${s.accessed}）`)))),
       el('p', {}, el('a', { href: '../../licenses.txt', textContent: '第三方程式授權' }))));
 
   // ---------------------------------------------------------------- 場景
@@ -248,7 +277,7 @@ export async function start(spec, modelUrl) {
         el('p', { className: `status ${s.status}`, textContent: STATUS[s.status] }),
         el('p', { textContent: s.text }),
         ...(s.evidence ? [el('p', { className: 'evidence', textContent: `依據：${s.evidence}` })] : []),
-        ...(s.sources?.length ? [el('p', { className: 'evidence' }, '來源：', ...s.sources.flatMap((id, i) => [i ? '、' : '', el('a', { href: spec.sources[id].url, target: '_blank', rel: 'noopener', textContent: spec.sources[id].title })]))] : []));
+        ...(s.sources?.length ? [el('p', { className: 'evidence' }, '來源：', ...s.sources.flatMap((id, i) => [i ? '、' : '', sourceLink(spec.sources[id])]))] : []));
     }
     paint();
   }

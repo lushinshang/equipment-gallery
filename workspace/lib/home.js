@@ -18,7 +18,7 @@ function add(href, cover, spec) {
 for (const [path, spec] of Object.entries(specs)) add(`./items/${path.split('/').at(-2)}/index.html`, covers[path.replace('parts.json', 'cover.jpg')], spec);
 for (const [path, link] of Object.entries(links)) add(link.url, linkCovers[path.replace('.json', '.jpg')], link);
 const header = document.createElement('header');
-header.innerHTML = '<h1>裝備分解圖</h1><p>拆開來看：每個零件都標明查證來源，查不到的標「示意」。</p>';
+header.innerHTML = '<h1>裝備分解圖</h1><p>依公開資料製作的外觀示意，可以拆開來看。每件裝備的頁面都列出資料來源與權利說明。</p>';
 const footer = document.createElement('footer');
-footer.innerHTML = '<a href="./licenses.txt">第三方程式授權</a>';
+footer.innerHTML = '<p>本站由 AI 查詢網路公開資料製作，可能有錯，請以原始來源為準。</p><p>個人製作的非官方網站，與各裝備的製造商和使用單位無關。</p><a href="./licenses.txt">第三方程式授權</a>';
 document.body.append(header, main, footer);

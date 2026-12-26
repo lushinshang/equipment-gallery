@@ -28,12 +28,14 @@
 
       #title {
         top: 20px; left: 24px; padding: 11px 16px 12px; pointer-events: none;
-        display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline;
+        display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: baseline;
       }
-      #title p { grid-column: 1 / -1; }
-      #home { position: relative; pointer-events: auto; font-size: 13px; color: var(--signal); white-space: nowrap; }
-      #home::after { content: ""; position: absolute; inset: -12px -8px; } /* 加大觸控範圍 */
-      #home:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+      #title h1 { grid-column: 2 / -1; }
+      #title p { grid-column: 1 / 3; }
+      #home, #sources { position: relative; pointer-events: auto; font-size: 13px; color: var(--signal); white-space: nowrap; }
+      #home::after, #sources::after { content: ""; position: absolute; inset: -12px -8px; } /* 加大觸控範圍 */
+      #sources .ai { display: none; } /* 手機橫屏沒有提示列，才由連結說明 */
+      #home:focus-visible, #sources:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
       #title h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.35; }
       #title p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 
@@ -178,7 +180,9 @@
       @media (max-height: 500px) {
         #title { top: 8px; left: max(8px, env(safe-area-inset-left)); right: auto; padding: 5px 10px; }
         #title h1 { font-size: 13px; }
+        #title h1 { grid-column: 2; }
         #title p { display: none; }
+        #sources .ai { display: inline; }
         #card {
           top: 8px; right: max(8px, env(safe-area-inset-right)); bottom: auto; left: auto;
           width: 190px; max-height: calc(100vh - 72px); overflow-y: auto;
@@ -212,7 +216,8 @@
     <header id="title" class="surface">
       <a id="home" href="../">全部裝備</a>
       <h1>康定級飛彈巡防艦 V3.3｜全裝備拆解展示</h1>
-      <p id="hint">外觀示意。拖曳旋轉、滾輪縮放，點部件看說明</p>
+      <p id="hint">AI 查詢網路資料製作的示意，點部件看說明</p>
+      <a id="sources" href="./sources.html"><span class="ai">AI 查網製作，</span>資料來源</a>
     </header>
 
     <div id="tools" class="surface" role="toolbar" aria-label="剖面與標註工具">
@@ -252,7 +257,7 @@
       </div>
       <div id="card-body">
         <div id="card-meta"></div>
-        <p id="card-text">點擊艦上任一部件，這裡會顯示名稱、分類與機能。</p>
+        <p id="card-text">拖曳旋轉、滾輪縮放。點擊艦上任一部件，這裡會顯示名稱、分類與機能。</p>
         <p id="card-mlu"></p>
       </div>
     </aside>

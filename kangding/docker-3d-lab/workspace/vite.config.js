@@ -20,7 +20,8 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         kangding: fileURLToPath(new URL('./kangding.html', import.meta.url)),
-        kangding_v2: resolve(__dirname, 'kangding_v2.html')
+        kangding_v2: resolve(__dirname, 'kangding_v2.html'),
+        sources: resolve(__dirname, 'sources.html')
       }
     }
   }

@@ -57,7 +57,23 @@ aside h2 { margin: 18px 0 8px; font-size: 14px; color: var(--muted); font-weight
 .parts small { margin-left: 6px; color: var(--muted); font-size: 11px; }
 footer { padding: 12px 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 footer p { margin: 0; }
-footer ol { margin: 6px 0; padding-left: 22px; overflow-wrap: anywhere; }
+.about { padding: 20px 24px 24px; border-top: 1px solid var(--line); background: var(--panel); font-size: 14px; overflow-wrap: anywhere; }
+.about .made-by-ai { margin: 0 0 18px; color: var(--ink); font-weight: 600; }
+.about h2 { margin: 0; font: 600 19px/1.4 "Songti TC", "Noto Serif TC", serif; }
+.about table + h2 { margin-top: 28px; }
+.about h3 { margin: 18px 0 4px; font-size: 14px; }
+.about p { margin: 4px 0 8px; color: var(--muted); }
+.about table { width: 100%; border-collapse: collapse; }
+.about th, .about td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.about tbody th { font-weight: 600; width: 13em; }
+.about td:nth-child(2) { width: 9em; }
+.about td:nth-child(4) { width: 9em; }
+.about td a, .about dd a[href^="#"] { margin-right: 6px; }
+.about dl { margin: 8px 0 0; max-width: 60em; }
+.about dt { font-weight: 600; }
+.about dd { margin: 0 0 10px; }
+.about ol { margin: 4px 0; padding-left: 32px; }
+.about li:target { background: #f3dfd9; }
 @media (max-width: 1000px), (max-height: 560px) {
   header { display: block; padding: 10px 16px; }
   header h1 { font-size: 20px; }
@@ -69,6 +85,12 @@ footer ol { margin: 6px 0; padding-left: 22px; overflow-wrap: anywhere; }
   input[type="range"] { flex: 1; width: auto; min-height: 32px; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
   .parts button { min-height: 40px; }
+  .about { padding: 16px; }
+  .about thead { display: none; }
+  .about table, .about tbody, .about tr, .about tbody th, .about td { display: block; width: auto; }
+  .about tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .about tbody th, .about td, .about td:nth-child(n) { width: auto; padding: 1px 0; border: 0; }
+  .about td a { display: inline-block; padding: 6px 4px; }
 }
 /* 手機橫屏：第一屏要看得到控制鈕 */
 @media (max-height: 560px) and (orientation: landscape) {

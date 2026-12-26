@@ -2,6 +2,8 @@
 // --draft：使用者還沒確認零件表時使用，不要求 confirmed。
 import { readFileSync } from 'node:fs';
 
+const KINDS = ['official', 'manual', 'media', 'reference'];
+
 // drive：車輛情境（行駛、能量流、開門）
 function checkDrive({ drive, motions }, { need, seen, sources, used }) {
   need(!motions, 'drive 與 motions 只能擇一');
@@ -39,9 +41,14 @@ export function checkParts(spec, { draft = false } = {}) {
   need(Array.isArray(spec.view) && spec.view.length === 3 && spec.view.every(Number.isFinite), 'view 要是 [前, 左, 上] 三個數字');
   const sources = spec.sources ?? {};
   for (const [id, s] of Object.entries(sources)) {
-    need(s.title && /^https?:\/\/[^\s/]+\.[^\s]+/.test(s.url ?? ''), `來源 ${id} 缺標題或網址`);
+    need(KINDS.includes(s.kind), `來源 ${id} 的類別 kind 要是 ${KINDS.join('、')} 其中之一`);
+    need(s.title, `來源 ${id} 缺標題`);
+    if (s.kind === 'manual') need(s.section && !s.url, `來源 ${id}：維修手冊要填章節名稱 section，不附網址`);
+    else need(/^https?:\/\/[^\s/]+\.[^\s]+/.test(s.url ?? ''), `來源 ${id} 缺網址`);
     need(/^\d{4}-\d{2}-\d{2}$/.test(s.accessed ?? ''), `來源 ${id} 缺查閱日期 accessed`);
   }
+  need(draft || (spec.rights?.use && spec.rights?.owners), '缺 rights（use：怎麼使用來源；owners：權利屬於誰）');
+  if (Object.values(sources).some((s) => s.kind === 'manual')) need(spec.rights?.manual, 'rights 缺 manual（維修手冊為什麼不附連結）');
   const parts = spec.parts ?? [];
   need(parts.length >= 3, `零件至少 3 件（目前 ${parts.length}）`);
   const seen = new Set();
@@ -92,6 +99,7 @@ export function checkParts(spec, { draft = false } = {}) {
       }
     }
   }
+  for (const id of spec.rights?.sources ?? []) { need(Object.hasOwn(sources, id), `rights.sources 的來源 ${id} 不在 sources 裡`); used.add(id); }
   if (spec.drive !== undefined) checkDrive(spec, { need, seen, sources, used });
   for (const id of Object.keys(sources)) need(used.has(id), `來源 ${id} 沒有任何零件引用`);
   return errors;

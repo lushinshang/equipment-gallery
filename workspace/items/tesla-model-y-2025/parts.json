@@ -8,206 +8,54 @@
     0.45
   ],
   "sources": {
-    "tw": {
-      "title": "Tesla 台灣官網：Model Y 規格",
-      "url": "https://www.tesla.com/zh_TW/modely",
-      "accessed": "2026-12-26"
-    },
-    "dims": {
-      "title": "Tesla 車主手冊：Model Y 尺寸",
-      "url": "https://www.tesla.com/ownersmanual/modely/en_eu/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html",
-      "accessed": "2026-12-26"
-    },
-    "hv": {
-      "title": "Tesla 車主手冊：高壓組件",
-      "url": "https://www.tesla.com/ownersmanual/modely/en_eu/GUID-8FA15856-1720-440F-838B-ACFBA8D7D608.html",
-      "accessed": "2026-12-26"
-    },
-    "erg": {
-      "title": "Tesla Model Y 2025+ 緊急應變手冊",
-      "url": "https://digitalassets.tesla.com/tesla-contents/image/upload/2025-Model-Y-Emergency-Response-Guide.pdf",
-      "accessed": "2026-12-26"
-    },
-    "ucar": {
-      "title": "U-CAR：台灣版 Model Y 報導",
-      "url": "https://news.u-car.com.tw/Tesla/Model%20Y/7089/article/346053",
-      "accessed": "2026-12-26"
-    },
-    "hood": {
-      "title": "Model Y 2025+ 維修手冊：引擎蓋",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-D59E7769-7993-4CED-94D7-466B8738B6F1.html",
-      "accessed": "2026-12-26"
-    },
-    "fascia": {
-      "title": "Model Y 2025+ 維修手冊：前保桿",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-BC8D12A9-11AB-4F04-B317-E768D7DB72AD.html",
-      "accessed": "2026-12-26"
-    },
-    "fbeam": {
-      "title": "Model Y 2025+ 維修手冊：前保桿橫梁",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-A875F7A8-B7EF-4971-A31B-1E16F6FAA05E.html",
-      "accessed": "2026-12-26"
-    },
-    "fender": {
-      "title": "Model Y 2025+ 維修手冊：前葉子板",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-489C234D-0880-406B-AF19-07850CABD19C.html",
-      "accessed": "2026-12-26"
-    },
-    "fdoor": {
-      "title": "Model Y 2025+ 維修手冊：前車門",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-3854CC14-6DD1-4CFE-A639-A8464023F1C7.html",
-      "accessed": "2026-12-26"
-    },
-    "rdoor": {
-      "title": "Model Y 2025+ 維修手冊：後車門",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-2AE30B04-589C-4CB4-B526-CEA938888549.html",
-      "accessed": "2026-12-26"
-    },
-    "roof": {
-      "title": "Model Y 2025+ 維修手冊：車頂玻璃",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-CF00F462-F511-4D7C-8CA6-73D9786E084A.html",
-      "accessed": "2026-12-26"
-    },
-    "gate": {
-      "title": "Model Y 2025+ 維修手冊：尾門",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-DFA207D7-5A56-422B-A322-ED5F3D3C3C29.html",
-      "accessed": "2026-12-26"
-    },
-    "tail": {
-      "title": "Model Y 2025+ 維修手冊：尾燈",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-6C93F8F0-D161-426C-B018-161B5328EEA4.html",
-      "accessed": "2026-12-26"
-    },
-    "rfascia": {
-      "title": "Model Y 2025+ 維修手冊：後保桿下段",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-03C36F17-A82F-465F-948D-730856714F73.html",
-      "accessed": "2026-12-26"
-    },
-    "frunk": {
-      "title": "Model Y 2025+ 維修手冊：前行李廂",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-8A49FC8A-21C0-45E5-8276-18782501C011.html",
-      "accessed": "2026-12-26"
-    },
-    "heat": {
-      "title": "Model Y 2025+ 維修手冊：壓縮機與 Supermanifold",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-4193673A-9CED-475C-8130-B4237197254A.html",
-      "accessed": "2026-12-26"
-    },
-    "octo": {
-      "title": "Model Y 2025+ 維修手冊：八通閥",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-901B621D-9492-4C0D-8E53-293A69DE6A34.html",
-      "accessed": "2026-12-26"
-    },
-    "fan": {
-      "title": "Model Y 2025+ 維修手冊：冷卻風扇模組",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-D08E6D98-A8BF-4788-A965-49B7AAF9D419.html",
-      "accessed": "2026-12-26"
-    },
-    "rad": {
-      "title": "Model Y 2025+ 維修手冊：散熱器",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-6D0A5502-1C9D-49F8-9F6E-52F89119C943.html",
-      "accessed": "2026-12-26"
-    },
-    "ip": {
-      "title": "Model Y 2025+ 維修手冊：儀表台上段",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-BE5F8761-8DA8-498B-AFB3-A78D4105D7EB.html",
-      "accessed": "2026-12-26"
-    },
-    "disp": {
-      "title": "Model Y 2025+ 維修手冊：中央螢幕",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-D68EF636-7C5D-4E55-A7BF-54F92DA7B188.html",
-      "accessed": "2026-12-26"
-    },
-    "console": {
-      "title": "Model Y 2025+ 維修手冊：中控台",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-498861F0-036D-4A84-B20A-56507049CEF3.html",
-      "accessed": "2026-12-26"
-    },
-    "seat1": {
-      "title": "Model Y 2025+ 維修手冊：前座椅",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-3E3EDCCC-74EB-4B52-B755-FEE6EC0F41A1.html",
-      "accessed": "2026-12-26"
-    },
-    "seat2": {
-      "title": "Model Y 2025+ 維修手冊：後座椅",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-C2E28B70-98FE-4D78-A77B-14FA847B8633.html",
-      "accessed": "2026-12-26"
-    },
-    "batt": {
-      "title": "Model Y 2025+ 維修手冊：高壓電池（AWD）",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-0D709989-B5D5-4CAC-ACCD-B6A1450394E0.html",
-      "accessed": "2026-12-26"
-    },
-    "fsub": {
-      "title": "Model Y 2025+ 維修手冊：前副車架",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-23AA720D-7648-419B-B404-C8034585D705.html",
-      "accessed": "2026-12-26"
-    },
-    "finv": {
-      "title": "Model Y 2025+ 維修手冊：前驅動逆變器",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-AC496426-AFD4-49FD-AEA3-066131581F1A.html",
-      "accessed": "2026-12-26"
-    },
-    "rsub": {
-      "title": "Model Y 2025+ 維修手冊：後副車架",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-3B9E13A8-E259-46FA-B7CA-8E76238E419E.html",
-      "accessed": "2026-12-26"
-    },
-    "spring": {
-      "title": "Model Y 2025+ 維修手冊：後彈簧",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-5EAE45E3-D555-4497-9AC6-EF4AA4D8F709.html",
-      "accessed": "2026-12-26"
-    },
-    "damper": {
-      "title": "Model Y 2025+ 維修手冊：後避震器",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-263F3B76-62DC-46FC-A437-7537F5B2D615.html",
-      "accessed": "2026-12-26"
-    },
-    "frotor": {
-      "title": "Model Y 2025+ 維修手冊：前煞車碟盤",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-99D33C80-7A06-43DF-AF9B-C9A8BC3A0EC9.html",
-      "accessed": "2026-12-26"
-    },
-    "rcal": {
-      "title": "Model Y 2025+ 維修手冊：後煞車卡鉗",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-10D5055E-E460-4F8A-9F12-363530E417E1.html",
-      "accessed": "2026-12-26"
-    },
-    "ccs": {
-      "title": "Model Y 2025+ 維修手冊：CCS 充電口",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-B0FA922F-BD0C-4C90-9072-204D5497A5FB.html",
-      "accessed": "2026-12-26"
-    },
-    "light": {
-      "title": "Model Y 2025+ 維修手冊：前燈條",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-AE1AC6DF-2ACA-4573-8E5B-37E7627C62B4.html",
-      "accessed": "2026-12-26"
-    },
-    "head": {
-      "title": "Model Y 2025+ 維修手冊：頭燈",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-83B5FDEE-2093-4ADA-B400-14C37B428B87.html",
-      "accessed": "2026-12-26"
-    },
-    "wind": {
-      "title": "Model Y 2025+ 維修手冊：擋風玻璃",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-199C8C0B-2695-4000-B762-66EE24599B02.html",
-      "accessed": "2026-12-26"
-    },
-    "rdisp": {
-      "title": "Model Y 2025+ 維修手冊：後排螢幕",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-B3C3F847-CE02-455F-9772-0262867D4397.html",
-      "accessed": "2026-12-26"
-    },
-    "steer": {
-      "title": "Model Y 2025+ 維修手冊：轉向機",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-1ACE3E69-3CA2-418A-B4EB-7D6D97D0B881.html",
-      "accessed": "2026-12-26"
-    },
-    "brk": {
-      "title": "Model Y 2025+ 維修手冊：煞車規格",
-      "url": "https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-A9A8A1B4-68EA-4593-A77A-56CB4769F93A.html",
-      "accessed": "2026-12-26"
-    }
+    "tw": {"title": "Tesla 台灣官網：Model Y 規格", "url": "https://www.tesla.com/zh_TW/modely", "kind": "official", "accessed": "2026-12-26"},
+    "dims": {"title": "Tesla 車主手冊：Model Y 尺寸", "url": "https://www.tesla.com/ownersmanual/modely/en_eu/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html", "kind": "official", "accessed": "2026-12-26"},
+    "hv": {"title": "Tesla 車主手冊：高壓組件", "url": "https://www.tesla.com/ownersmanual/modely/en_eu/GUID-8FA15856-1720-440F-838B-ACFBA8D7D608.html", "kind": "official", "accessed": "2026-12-26"},
+    "erg": {"title": "Tesla Model Y 2025+ 緊急應變手冊", "url": "https://digitalassets.tesla.com/tesla-contents/image/upload/2025-Model-Y-Emergency-Response-Guide.pdf", "kind": "official", "accessed": "2026-12-26"},
+    "ucar": {"title": "U-CAR：台灣版 Model Y 報導", "url": "https://news.u-car.com.tw/Tesla/Model%20Y/7089/article/346053", "kind": "media", "accessed": "2026-12-26"},
+    "hood": {"title": "Model Y 2025+ 維修手冊：引擎蓋", "kind": "manual", "section": "Hood", "accessed": "2026-12-26"},
+    "fascia": {"title": "Model Y 2025+ 維修手冊：前保桿", "kind": "manual", "section": "Front Fascia", "accessed": "2026-12-26"},
+    "fbeam": {"title": "Model Y 2025+ 維修手冊：前保桿橫梁", "kind": "manual", "section": "Front Bumper Beam", "accessed": "2026-12-26"},
+    "fender": {"title": "Model Y 2025+ 維修手冊：前葉子板", "kind": "manual", "section": "Fender", "accessed": "2026-12-26"},
+    "fdoor": {"title": "Model Y 2025+ 維修手冊：前車門", "kind": "manual", "section": "Door - Front", "accessed": "2026-12-26"},
+    "rdoor": {"title": "Model Y 2025+ 維修手冊：後車門", "kind": "manual", "section": "Door - Rear", "accessed": "2026-12-26"},
+    "roof": {"title": "Model Y 2025+ 維修手冊：車頂玻璃", "kind": "manual", "section": "Fixed Roof Glass (Model Y Premium)", "accessed": "2026-12-26"},
+    "gate": {"title": "Model Y 2025+ 維修手冊：尾門", "kind": "manual", "section": "Liftgate", "accessed": "2026-12-26"},
+    "tail": {"title": "Model Y 2025+ 維修手冊：尾燈", "kind": "manual", "section": "尾燈（中譯）", "accessed": "2026-12-26"},
+    "rfascia": {"title": "Model Y 2025+ 維修手冊：後保桿下段", "kind": "manual", "section": "Fascia - Rear - Lower", "accessed": "2026-12-26"},
+    "frunk": {"title": "Model Y 2025+ 維修手冊：前行李廂", "kind": "manual", "section": "Underhood Storage Unit", "accessed": "2026-12-26"},
+    "heat": {"title": "Model Y 2025+ 維修手冊：壓縮機與 Supermanifold", "kind": "manual", "section": "A/C Compressor and Supermanifold", "accessed": "2026-12-26"},
+    "octo": {"title": "Model Y 2025+ 維修手冊：八通閥", "kind": "manual", "section": "Octovalve", "accessed": "2026-12-26"},
+    "fan": {"title": "Model Y 2025+ 維修手冊：冷卻風扇模組", "kind": "manual", "section": "Cooling Fan Module", "accessed": "2026-12-26"},
+    "rad": {"title": "Model Y 2025+ 維修手冊：散熱器", "kind": "manual", "section": "Radiator", "accessed": "2026-12-26"},
+    "ip": {"title": "Model Y 2025+ 維修手冊：儀表台上段", "kind": "manual", "section": "Assembly - Instrument Panel - Upper", "accessed": "2026-12-26"},
+    "disp": {"title": "Model Y 2025+ 維修手冊：中央螢幕", "kind": "manual", "section": "Center Display", "accessed": "2026-12-26"},
+    "console": {"title": "Model Y 2025+ 維修手冊：中控台", "kind": "manual", "section": "Center Console", "accessed": "2026-12-26"},
+    "seat1": {"title": "Model Y 2025+ 維修手冊：前座椅", "kind": "manual", "section": "1st Row Seat", "accessed": "2026-12-26"},
+    "seat2": {"title": "Model Y 2025+ 維修手冊：後座椅", "kind": "manual", "section": "Seat Assembly - 2nd Row (5-Seat)", "accessed": "2026-12-26"},
+    "batt": {"title": "Model Y 2025+ 維修手冊：高壓電池（AWD）", "kind": "manual", "section": "HV Battery (AWD)", "accessed": "2026-12-26"},
+    "fsub": {"title": "Model Y 2025+ 維修手冊：前副車架", "kind": "manual", "section": "Front Subframe (Dual Motor)", "accessed": "2026-12-26"},
+    "finv": {"title": "Model Y 2025+ 維修手冊：前驅動逆變器", "kind": "manual", "section": "Front Drive Inverter - 3DU - 600A", "accessed": "2026-12-26"},
+    "rsub": {"title": "Model Y 2025+ 維修手冊：後副車架", "kind": "manual", "section": "Rear Subframe", "accessed": "2026-12-26"},
+    "spring": {"title": "Model Y 2025+ 維修手冊：後彈簧", "kind": "manual", "section": "Spring - Rear", "accessed": "2026-12-26"},
+    "damper": {"title": "Model Y 2025+ 維修手冊：後避震器", "kind": "manual", "section": "Damper Coil - Rear", "accessed": "2026-12-26"},
+    "frotor": {"title": "Model Y 2025+ 維修手冊：前煞車碟盤", "kind": "manual", "section": "Brake Rotor - Front", "accessed": "2026-12-26"},
+    "rcal": {"title": "Model Y 2025+ 維修手冊：後煞車卡鉗", "kind": "manual", "section": "Caliper - Rear Brake", "accessed": "2026-12-26"},
+    "ccs": {"title": "Model Y 2025+ 維修手冊：CCS 充電口", "kind": "manual", "section": "Charge Port (CCS)", "accessed": "2026-12-26"},
+    "light": {"title": "Model Y 2025+ 維修手冊：前燈條", "kind": "manual", "section": "Lightbar - Front", "accessed": "2026-12-26"},
+    "head": {"title": "Model Y 2025+ 維修手冊：頭燈", "kind": "manual", "section": "Headlamp - ECE LHD", "accessed": "2026-12-26"},
+    "wind": {"title": "Model Y 2025+ 維修手冊：擋風玻璃", "kind": "manual", "section": "Windshield (LHD)", "accessed": "2026-12-26"},
+    "rdisp": {"title": "Model Y 2025+ 維修手冊：後排螢幕", "kind": "manual", "section": "Touchscreen - Rear Display", "accessed": "2026-12-26"},
+    "steer": {"title": "Model Y 2025+ 維修手冊：轉向機", "kind": "manual", "section": "Steering Gear - LHD", "accessed": "2026-12-26"},
+    "brk": {"title": "Model Y 2025+ 維修手冊：煞車規格", "kind": "manual", "section": "煞車規格（中譯）", "accessed": "2026-12-26"},
+    "lv": {"title": "Model Y 2025+ 維修手冊：低壓電池規格", "kind": "manual", "section": "Battery - Low Voltage System", "accessed": "2026-12-26"},
+    "susp": {"title": "Model Y 2025+ 維修手冊：懸吊規格", "kind": "manual", "section": "Suspension", "accessed": "2026-12-26"}
+  },
+  "rights": {
+    "use": "零件的存在、位置與固定方式，依下列來源查核後用自己的文字摘述，沒有轉貼手冊的圖片與步驟。3D 模型是自行建模的示意：長寬高與軸距依車主手冊，曲面參考公開照片，外形完成後曾和緊急應變手冊的側視、俯視線圖比對輪廓。",
+    "sources": ["dims", "erg"],
+    "owners": "Tesla、Model Y 等名稱與商標，以及手冊與官網的文字和圖片，權利屬於 Tesla, Inc. 及其授權人；媒體報導屬於各媒體。",
+    "manual": "查到的 Tesla 維修網站條款（2013 年版）限制轉載與連結。現在是否仍適用沒有確認，所以保守處理：只寫章節名稱與查閱日期，不附連結。"
   },
   "parts": [
     {
@@ -444,7 +292,8 @@
       "status": "verified",
       "evidence": "緊急應變手冊標示它在引擎蓋下、靠擋風玻璃的飾板下方，規格 16V。維修手冊的規格表另列一款 14.4V，台灣版為哪款未確認，此處依緊急應變手冊。",
       "sources": [
-        "erg"
+        "erg",
+        "lv"
       ],
       "explode": [
         0.25,
@@ -632,7 +481,8 @@
       "sources": [
         "rsub",
         "spring",
-        "damper"
+        "damper",
+        "susp"
       ],
       "explode": [
         -0.95,

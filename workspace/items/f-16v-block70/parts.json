@@ -8,71 +8,25 @@
     0.5
   ],
   "sources": {
-    "lm": {
-      "title": "Lockheed Martin：F-16 Block 70/72 產品頁",
-      "url": "https://www.lockheedmartin.com/en-us/products/f-16/f-16-block-70.html",
-      "accessed": "2026-12-26"
-    },
-    "card": {
-      "title": "Lockheed Martin：F-16 Block 70/72 Product Card",
-      "url": "https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/documents/F-16/25-00470_F-16%20Block70_72_Product%20Card_Jan%202025.pdf",
-      "accessed": "2026-12-26"
-    },
-    "f16net": {
-      "title": "F-16.net：Block 70/72",
-      "url": "https://www.f-16.net/f-16_versions_article30.html",
-      "accessed": "2026-12-26"
-    },
-    "gun": {
-      "title": "F-16.net：M61A1",
-      "url": "https://www.f-16.net/f-16_armament_article5.html",
-      "accessed": "2026-12-26"
-    },
-    "aviationist": {
-      "title": "The Aviationist：F-16V 與 Block 70/72",
-      "url": "https://theaviationist.com/2026/11/11/f-16v-vs-f-16c-block-70-72/",
-      "accessed": "2026-12-26"
-    },
-    "wiki": {
-      "title": "Wikipedia：F-16",
-      "url": "https://en.wikipedia.org/wiki/General_Dynamics_F-16_Fighting_Falcon",
-      "accessed": "2026-12-26"
-    },
-    "aero": {
-      "title": "Aerospaceweb：F-16",
-      "url": "https://aerospaceweb.org/aircraft/fighter/f16/",
-      "accessed": "2026-12-26"
-    },
-    "struct": {
-      "title": "Aircraft Information：F-16 機體結構",
-      "url": "https://www.aircraftinformation.info/JB_AIF/usaf_fighters/f16_5.html",
-      "accessed": "2026-12-26"
-    },
-    "twz": {
-      "title": "The War Zone：機翼尖掛 AIM-120 的原因",
-      "url": "https://www.twz.com/40382/the-definitive-answer-on-why-f-16s-carry-aim-120-amraams-on-their-wingtip-rails",
-      "accessed": "2026-12-26"
-    },
-    "wikiv": {
-      "title": "Wikipedia：F-16V Viper",
-      "url": "https://en.wikipedia.org/wiki/Lockheed_Martin_F-16V_Viper",
-      "accessed": "2026-12-26"
-    },
-    "f110": {
-      "title": "Wikipedia：General Electric F110",
-      "url": "https://en.wikipedia.org/wiki/General_Electric_F110",
-      "accessed": "2026-12-26"
-    },
-    "afi": {
-      "title": "美國空軍 AFI 11-2F-16V3（2013 年版）",
-      "url": "https://www.bits.de/NRANEU/others/END-Archive/afi11-2f-16v3(13).pdf",
-      "accessed": "2026-12-26"
-    },
-    "aib": {
-      "title": "美國空軍 F-16C 事故調查報告（2011-07-28，Oshkosh）",
-      "url": "https://www.airandspaceforces.com/PDF/AircraftAccidentReports/Documents/2011/072811_F-16C_Oshkosh.pdf",
-      "accessed": "2026-12-26"
-    }
+    "lm": {"title": "Lockheed Martin：F-16 Block 70/72 產品頁", "url": "https://www.lockheedmartin.com/en-us/products/f-16/f-16-block-70.html", "kind": "official", "accessed": "2026-12-26"},
+    "card": {"title": "Lockheed Martin：F-16 Block 70/72 Product Card", "url": "https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/documents/F-16/25-00470_F-16%20Block70_72_Product%20Card_Jan%202025.pdf", "kind": "official", "accessed": "2026-12-26"},
+    "f16net": {"title": "F-16.net：Block 70/72", "url": "https://www.f-16.net/f-16_versions_article30.html", "kind": "reference", "accessed": "2026-12-26"},
+    "gun": {"title": "F-16.net：M61A1", "url": "https://www.f-16.net/f-16_armament_article5.html", "kind": "reference", "accessed": "2026-12-26"},
+    "aviationist": {"title": "The Aviationist：F-16V 與 Block 70/72", "url": "https://theaviationist.com/2026/11/11/f-16v-vs-f-16c-block-70-72/", "kind": "media", "accessed": "2026-12-26"},
+    "wiki": {"title": "Wikipedia：F-16", "url": "https://en.wikipedia.org/wiki/General_Dynamics_F-16_Fighting_Falcon", "kind": "reference", "accessed": "2026-12-26"},
+    "aero": {"title": "Aerospaceweb：F-16", "url": "https://aerospaceweb.org/aircraft/fighter/f16/", "kind": "reference", "accessed": "2026-12-26"},
+    "struct": {"title": "Aircraft Information：F-16 機體結構", "url": "https://www.aircraftinformation.info/JB_AIF/usaf_fighters/f16_5.html", "kind": "reference", "accessed": "2026-12-26"},
+    "twz": {"title": "The War Zone：機翼尖掛 AIM-120 的原因", "url": "https://www.twz.com/40382/the-definitive-answer-on-why-f-16s-carry-aim-120-amraams-on-their-wingtip-rails", "kind": "media", "accessed": "2026-12-26"},
+    "wikiv": {"title": "Wikipedia：F-16V Viper", "url": "https://en.wikipedia.org/wiki/Lockheed_Martin_F-16V_Viper", "kind": "reference", "accessed": "2026-12-26"},
+    "f110": {"title": "Wikipedia：General Electric F110", "url": "https://en.wikipedia.org/wiki/General_Electric_F110", "kind": "reference", "accessed": "2026-12-26"},
+    "afi": {"title": "美國空軍 AFI 11-2F-16V3（2013 年版）", "url": "https://www.bits.de/NRANEU/others/END-Archive/afi11-2f-16v3(13).pdf", "kind": "official", "accessed": "2026-12-26"},
+    "aib": {"title": "美國空軍 F-16C 事故調查報告（2011-07-28，Oshkosh）", "url": "https://www.airandspaceforces.com/PDF/AircraftAccidentReports/Documents/2011/072811_F-16C_Oshkosh.pdf", "kind": "official", "accessed": "2026-12-26"},
+    "view3": {"title": "Wikimedia Commons：早期 F-16 三視圖（標示為公有領域）", "url": "https://commons.wikimedia.org/wiki/File:General_Dynamics_F-16_Fighting_Falcon_3-view_line_drawing.png", "kind": "reference", "accessed": "2026-12-26"}
+  },
+  "rights": {
+    "use": "零件的存在與位置，依下列來源查核後用自己的文字摘述，沒有轉貼來源的圖片。3D 模型是自行建模的示意，外形比例參考 Wikimedia Commons 上標示為公有領域的早期 F-16 三視圖。",
+    "sources": ["view3"],
+    "owners": "F-16、Fighting Falcon、Viper 等名稱與商標，以及官方文件、報導與網站內容，權利屬於 Lockheed Martin 與各來源的權利人。美國空軍的兩份文件，連結是第三方網站保存的副本。"
   },
   "parts": [
     {
