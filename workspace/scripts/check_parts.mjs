@@ -43,6 +43,23 @@ function checkModules(m, parts, at, need) {
   for (const node of parts.flatMap(namesOf)) need(owned.has(node), `${at}：${node} 沒有歸屬任何模組`);
 }
 
+// details：按「拆解內部」時分開的子零件；依據狀態各自標，不沿用零件的
+function checkDetails(p, { need, at, sources, used }) {
+  need(!p.mirror, `${at}：成對零件還不支援 details`);
+  need(p.detailView === undefined || point(p.detailView), `${at}：detailView 要是 [前, 左, 上] 三個數字`);
+  need(Array.isArray(p.details) && p.details.length >= 2, `${at}：details 至少兩件`);
+  const ids = new Set();
+  for (const d of Array.isArray(p.details) ? p.details : []) {
+    const here = `${at} 細部 ${d.id ?? '?'}`;
+    need(/^[A-Z][A-Za-z0-9]*$/.test(d.id ?? '') && !ids.has(d.id) && d.name, `${here}：id（英文大寫開頭、不重複）與 name 都要填`);
+    ids.add(d.id);
+    need(['verified', 'family', 'illustrative'].includes(d.status), `${here}：status 不對`);
+    for (const s of d.sources ?? []) { need(sources[s], `${here}：來源 ${s} 不在 sources 裡`); used.add(s); }
+    if (d.status !== 'illustrative') need(d.sources?.length && d.evidence, `${here}：標為有依據，要有 sources 與 evidence`);
+    need(point(d.explode) && d.explode.some((v) => v), `${here}：explode 要是 [前, 左, 上] 三個數字，不可全為 0`);
+  }
+}
+
 // drive：車輛情境（行駛、能量流、開門、模組化組裝）
 function checkDrive({ drive, motions, parts = [] }, { need, seen, sources, used }) {
   need(!motions, 'drive 與 motions 只能擇一');
@@ -147,6 +164,7 @@ export function checkParts(spec, { draft = false } = {}) {
     }
     need(Array.isArray(p.explode) && p.explode.length === 3 && p.explode.every(Number.isFinite), `${at}：explode 要是 [前, 左, 上] 三個數字`);
     need(Number.isInteger(p.stage) && p.stage >= 0, `${at}：stage 要是 0 以上的整數`);
+    if (p.details !== undefined) checkDetails(p, { need, at, sources, used });
   }
   need(spec.scene === undefined || spec.scene === 'sky', 'scene 只能是 sky');
   need(!!spec.scene === !!spec.motions, 'scene 與 motions 要一起填');

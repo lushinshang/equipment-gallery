@@ -79,6 +79,18 @@
       "url": "https://www.megware.com/fileadmin/user_upload/LandingPage%20NVIDIA/NVIDIA-dgx-b200-datasheet.pdf",
       "kind": "official",
       "accessed": "2026-12-27"
+    },
+    "chip": {
+      "title": "TechInsights：NVIDIA HGX B200 晶片拆解分析",
+      "url": "https://www.techinsights.com/blog/techinsights-nvidia-hgx-b200-analysis-reveals-hbm3e-supplier-and-advanced-packaging-innovation",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "m2": {
+      "title": "DGX B200 維修手冊：M.2 開機碟載板",
+      "kind": "manual",
+      "section": "M.2 Boot Drive Riser Assembly Replacement",
+      "accessed": "2026-12-27"
     }
   },
   "rights": {
@@ -109,7 +121,62 @@
       ],
       "stage": 0,
       "shell": true,
-      "inner": false
+      "inner": false,
+      "detailView": [
+        0.45,
+        0.95,
+        0.3
+      ],
+      "details": [
+        {
+          "id": "Foam",
+          "name": "發泡金屬面板",
+          "status": "illustrative",
+          "explode": [
+            0.2,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Frame",
+          "name": "外框",
+          "status": "illustrative",
+          "explode": [
+            -0.03,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Handle",
+          "name": "側邊把手",
+          "status": "verified",
+          "evidence": "維修手冊寫明握住兩側把手取下。",
+          "sources": [
+            "bezel"
+          ],
+          "explode": [
+            0.09,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Magnet",
+          "name": "磁鐵",
+          "status": "verified",
+          "evidence": "維修手冊寫明前飾板以磁鐵吸附；數量與位置為示意。",
+          "sources": [
+            "bezel"
+          ],
+          "explode": [
+            -0.17,
+            0,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "FanModule",
@@ -129,7 +196,72 @@
       ],
       "stage": 0,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.6,
+        0.95,
+        0.4
+      ],
+      "details": [
+        {
+          "id": "Frame",
+          "name": "外框",
+          "status": "illustrative",
+          "explode": [
+            -0.18,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "FrontFan",
+          "name": "前風扇",
+          "status": "verified",
+          "evidence": "維修手冊寫明每組有前後兩顆風扇；葉片數為示意。",
+          "sources": [
+            "fan"
+          ],
+          "explode": [
+            0.05,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "RearFan",
+          "name": "後風扇",
+          "status": "verified",
+          "evidence": "維修手冊寫明每組有前後兩顆風扇；葉片數為示意。",
+          "sources": [
+            "fan"
+          ],
+          "explode": [
+            -0.02,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Motor",
+          "name": "馬達",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.1
+          ]
+        },
+        {
+          "id": "Handle",
+          "name": "把手",
+          "status": "illustrative",
+          "explode": [
+            0.12,
+            0,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "DataDrive",
@@ -150,7 +282,64 @@
       ],
       "stage": 0,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.6,
+        0.85,
+        0.6
+      ],
+      "details": [
+        {
+          "id": "Carrier",
+          "name": "托架",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.03
+          ]
+        },
+        {
+          "id": "Lid",
+          "name": "上蓋",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.09
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "電路板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.005
+          ]
+        },
+        {
+          "id": "Nand",
+          "name": "快閃記憶體",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.035
+          ]
+        },
+        {
+          "id": "Controller",
+          "name": "控制晶片",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.05
+          ]
+        }
+      ]
     },
     {
       "id": "ConsoleBoard",
@@ -230,7 +419,78 @@
       ],
       "stage": 0,
       "shell": false,
-      "inner": false
+      "inner": false,
+      "detailView": [
+        -0.75,
+        0.7,
+        0.6
+      ],
+      "details": [
+        {
+          "id": "Shell",
+          "name": "外殼",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.11
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "電路板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.03
+          ]
+        },
+        {
+          "id": "Power",
+          "name": "變壓器與電容",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.02
+          ]
+        },
+        {
+          "id": "Fan",
+          "name": "散熱風扇",
+          "status": "illustrative",
+          "explode": [
+            -0.05,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Inlet",
+          "name": "電源插座",
+          "status": "verified",
+          "evidence": "使用手冊列出六條電源線，每組電源各接一條；插座外形為示意。",
+          "sources": [
+            "guide"
+          ],
+          "explode": [
+            -0.1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Latch",
+          "name": "卡榫",
+          "status": "illustrative",
+          "explode": [
+            -0.07,
+            -0.03,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "GpuTray",
@@ -289,7 +549,71 @@
       ],
       "stage": 4,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "details": [
+        {
+          "id": "Board",
+          "name": "載板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.02
+          ]
+        },
+        {
+          "id": "Frame",
+          "name": "金屬框",
+          "status": "verified",
+          "evidence": "規格表封面的圖可見 GPU 模組的金色框；細節為示意。",
+          "sources": [
+            "sheet"
+          ],
+          "explode": [
+            0,
+            0,
+            0.035
+          ]
+        },
+        {
+          "id": "Dies",
+          "name": "兩顆運算晶粒",
+          "status": "verified",
+          "evidence": "TechInsights 拆解 HGX B200：加速器由兩顆 GPU 晶粒組成。",
+          "sources": [
+            "chip"
+          ],
+          "explode": [
+            0,
+            0,
+            0.095
+          ]
+        },
+        {
+          "id": "Hbm",
+          "name": "HBM3e 記憶體 ×8",
+          "status": "verified",
+          "evidence": "TechInsights 拆解 HGX B200：八顆記憶體與晶粒封裝在一起。",
+          "sources": [
+            "chip"
+          ],
+          "explode": [
+            0,
+            0,
+            0.065
+          ]
+        },
+        {
+          "id": "Power",
+          "name": "供電元件",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.008
+          ]
+        }
+      ]
     },
     {
       "id": "GpuHeatsink",
@@ -310,7 +634,71 @@
       ],
       "stage": 5,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "details": [
+        {
+          "id": "Base",
+          "name": "銅底板",
+          "status": "verified",
+          "evidence": "規格表封面的圖可見散熱器的銅色底部；材質與厚度為示意。",
+          "sources": [
+            "sheet"
+          ],
+          "explode": [
+            0,
+            0,
+            -0.05
+          ]
+        },
+        {
+          "id": "Pipes",
+          "name": "熱管",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0.13,
+            0
+          ]
+        },
+        {
+          "id": "Fins",
+          "name": "鰭片組",
+          "status": "verified",
+          "evidence": "規格表封面的圖可見深色鰭片；數量為示意。",
+          "sources": [
+            "sheet"
+          ],
+          "explode": [
+            0,
+            0,
+            0.02
+          ]
+        },
+        {
+          "id": "Shroud",
+          "name": "導風外框",
+          "status": "illustrative",
+          "explode": [
+            0,
+            -0.17,
+            0
+          ]
+        },
+        {
+          "id": "Trim",
+          "name": "上蓋與飾條",
+          "status": "verified",
+          "evidence": "規格表封面的圖可見頂部的金色飾條；細節為示意。",
+          "sources": [
+            "sheet"
+          ],
+          "explode": [
+            0,
+            0,
+            0.08
+          ]
+        }
+      ]
     },
     {
       "id": "NvSwitch",
@@ -331,7 +719,63 @@
       ],
       "stage": 5,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "details": [
+        {
+          "id": "Cover",
+          "name": "遮罩",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0.18,
+            0
+          ]
+        },
+        {
+          "id": "Fins",
+          "name": "鰭片組",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.12
+          ]
+        },
+        {
+          "id": "Base",
+          "name": "散熱底座",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.085
+          ]
+        },
+        {
+          "id": "Chip",
+          "name": "NVLink 交換晶片",
+          "status": "verified",
+          "evidence": "ServeTheHome 在 HGX B200 裸板上看到兩顆大型交換晶片。",
+          "sources": [
+            "board"
+          ],
+          "explode": [
+            0,
+            0,
+            0.03
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "載板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.015
+          ]
+        }
+      ]
     },
     {
       "id": "Retimer",
@@ -409,7 +853,63 @@
       ],
       "stage": 4,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "details": [
+        {
+          "id": "Fins",
+          "name": "鰭片組",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.07
+          ]
+        },
+        {
+          "id": "Base",
+          "name": "散熱底板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.04
+          ]
+        },
+        {
+          "id": "Chip",
+          "name": "處理器",
+          "status": "verified",
+          "evidence": "使用手冊規格表寫明 Intel Xeon Platinum 8570；外形為示意。",
+          "sources": [
+            "guide"
+          ],
+          "explode": [
+            0,
+            0,
+            0.018
+          ]
+        },
+        {
+          "id": "Socket",
+          "name": "插座",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.015
+          ]
+        },
+        {
+          "id": "Screws",
+          "name": "固定螺絲",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.135
+          ]
+        }
+      ]
     },
     {
       "id": "Memory",
@@ -429,7 +929,54 @@
       ],
       "stage": 5,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.35,
+        1,
+        0.35
+      ],
+      "details": [
+        {
+          "id": "Board",
+          "name": "電路板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.022
+          ]
+        },
+        {
+          "id": "Chips",
+          "name": "記憶體顆粒",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.055
+          ]
+        },
+        {
+          "id": "Fingers",
+          "name": "金手指",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.008
+          ]
+        },
+        {
+          "id": "Slot",
+          "name": "插槽",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.02
+          ]
+        }
+      ]
     },
     {
       "id": "AirBaffle",
@@ -468,7 +1015,53 @@
       ],
       "stage": 5,
       "shell": false,
-      "inner": true
+      "inner": true,
+      "details": [
+        {
+          "id": "Heatsink",
+          "name": "散熱器",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.07
+          ]
+        },
+        {
+          "id": "Chips",
+          "name": "網路晶片 ×4",
+          "status": "verified",
+          "evidence": "使用手冊寫明八張 ConnectX-7 分在兩組模組，每組四張；晶片外形為示意。",
+          "sources": [
+            "guide"
+          ],
+          "explode": [
+            0,
+            0,
+            0.03
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "載板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.015
+          ]
+        },
+        {
+          "id": "Connector",
+          "name": "線纜接頭",
+          "status": "illustrative",
+          "explode": [
+            -0.05,
+            0,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "OsfpPort",
@@ -488,7 +1081,63 @@
       ],
       "stage": 5,
       "shell": false,
-      "inner": false
+      "inner": false,
+      "detailView": [
+        -0.75,
+        0.7,
+        0.6
+      ],
+      "details": [
+        {
+          "id": "Cage",
+          "name": "OSFP 埠框 ×4",
+          "status": "verified",
+          "evidence": "使用手冊寫明 4 個 OSFP 埠。",
+          "sources": [
+            "guide",
+            "sheet"
+          ],
+          "explode": [
+            -0.07,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Heatsink",
+          "name": "散熱片",
+          "status": "illustrative",
+          "explode": [
+            -0.03,
+            0,
+            0.05
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "承載板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.05
+          ]
+        },
+        {
+          "id": "Cable",
+          "name": "內部線纜",
+          "status": "verified",
+          "evidence": "使用手冊寫明以 DensiLink 線纜連到 ConnectX-7；走線為示意。",
+          "sources": [
+            "guide"
+          ],
+          "explode": [
+            0.05,
+            0,
+            0.02
+          ]
+        }
+      ]
     },
     {
       "id": "BlueField",
@@ -508,7 +1157,83 @@
       ],
       "stage": 5,
       "shell": false,
-      "inner": false
+      "inner": false,
+      "detailView": [
+        -0.75,
+        0.7,
+        0.6
+      ],
+      "details": [
+        {
+          "id": "Heatsink",
+          "name": "散熱器",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.07
+          ]
+        },
+        {
+          "id": "Chip",
+          "name": "BlueField-3 晶片",
+          "status": "verified",
+          "evidence": "使用手冊寫明使用 BlueField-3；晶片外形為示意。",
+          "sources": [
+            "guide"
+          ],
+          "explode": [
+            0,
+            0,
+            0.035
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "電路板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.02
+          ]
+        },
+        {
+          "id": "Port",
+          "name": "網路埠 ×2",
+          "status": "verified",
+          "evidence": "使用手冊規格表寫明是雙埠卡。",
+          "sources": [
+            "guide",
+            "sheet"
+          ],
+          "explode": [
+            -0.09,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Bracket",
+          "name": "擋板",
+          "status": "illustrative",
+          "explode": [
+            -0.14,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Riser",
+          "name": "直立轉接板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0.06,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "EthernetCard",
@@ -528,7 +1253,69 @@
       ],
       "stage": 6,
       "shell": false,
-      "inner": false
+      "inner": false,
+      "detailView": [
+        -0.75,
+        0.7,
+        0.6
+      ],
+      "details": [
+        {
+          "id": "Heatsink",
+          "name": "散熱器",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.07
+          ]
+        },
+        {
+          "id": "Chip",
+          "name": "網路晶片",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.035
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "電路板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.02
+          ]
+        },
+        {
+          "id": "Port",
+          "name": "網路埠 ×2",
+          "status": "verified",
+          "evidence": "規格表列有雙埠 100 Gb/s 網路卡。",
+          "sources": [
+            "guide",
+            "sheet"
+          ],
+          "explode": [
+            -0.09,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Bracket",
+          "name": "擋板",
+          "status": "illustrative",
+          "explode": [
+            -0.14,
+            0,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "BootDrive",
@@ -548,7 +1335,67 @@
       ],
       "stage": 6,
       "shell": false,
-      "inner": false
+      "inner": false,
+      "detailView": [
+        -0.75,
+        0.7,
+        0.6
+      ],
+      "details": [
+        {
+          "id": "Drives",
+          "name": "M.2 固態硬碟 ×2",
+          "status": "verified",
+          "evidence": "使用手冊寫明 2 顆 1.92 TB。",
+          "sources": [
+            "guide",
+            "sheet"
+          ],
+          "explode": [
+            0,
+            0,
+            0.05
+          ]
+        },
+        {
+          "id": "Board",
+          "name": "載板",
+          "status": "verified",
+          "evidence": "維修手冊把裝有兩支 M.2 的載板列為一個可更換的組件。",
+          "sources": [
+            "m2"
+          ],
+          "explode": [
+            0,
+            0,
+            -0.015
+          ]
+        },
+        {
+          "id": "Connector",
+          "name": "M.2 插座",
+          "status": "illustrative",
+          "explode": [
+            0.03,
+            0,
+            0.02
+          ]
+        },
+        {
+          "id": "Bracket",
+          "name": "擋板",
+          "status": "verified",
+          "evidence": "維修手冊寫明載板的支架有一顆固定螺絲；外形為示意。",
+          "sources": [
+            "m2"
+          ],
+          "explode": [
+            -0.07,
+            0,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "PcieSwitch",

@@ -34,6 +34,12 @@ const want = nodesOf(spec);
 check(`模型零件與零件表相符（${want.length} 個節點，${(glb.length / 1024).toFixed(0)} KB）`,
   [...want.filter((n) => !got.includes(n)).map((n) => `缺 ${n}`), ...got.filter((n) => !want.includes(n)).map((n) => `多 ${n}`)]);
 if (!results.at(-1)) finish();
+const detailed = spec.parts.filter((p) => p.details);
+if (detailed.length) check(`模型細部零件與零件表相符（${detailed.length} 項）`, detailed.flatMap((p) => {
+  const have = (doc.nodes.find((n) => n.name === p.id).children ?? []).map((i) => doc.nodes[i].name);
+  return p.details.filter((d) => !have.includes(`${p.id}__${d.id}`)).map((d) => `${p.name} 缺 ${d.name}`);
+}));
+if (!results.at(-1)) finish();
 const source = createHash('sha256').update(readFileSync(`${dir}/build.py`)).update(readFileSync(`${root}/scripts/modelkit.py`)).digest('hex');
 check('模型是用目前的 build.py 做的', doc.scenes[doc.scene ?? 0].extras?.source === source ? [] : ['build.py 或 modelkit.py 改過，要重跑 make.sh']);
 
@@ -107,6 +113,10 @@ function measureAbout({ parts, sources, rights }) {
     const li = root.querySelector(`#source-${id}`);
     if (!shown(li) || !li.textContent.includes(s.title) || !li.textContent.includes(s.accessed)) bad.push(`看不到來源「${s.title}」`);
     else if ((li.querySelector('a')?.href ?? '') !== (s.url ? new URL(s.url).href : '')) bad.push(`來源「${s.title}」的連結不對`);
+  }
+  for (const p of parts) for (const d of p.details ?? []) {
+    const dd = [...root.querySelectorAll('.pieces dd')].filter(shown).find((e) => e.textContent.includes(d.name) && (d.status === 'illustrative' ? e.textContent.includes('示意') : e.textContent.includes(d.evidence)));
+    if (!dd) bad.push(`看不到細部零件「${p.name}／${d.name}」的依據`);
   }
   const text = [...root.querySelectorAll('dd')].filter(shown).map((e) => e.textContent).join('');
   for (const [k, v] of Object.entries({ 使用方式: rights.use, 權利人: rights.owners, 非官方聲明: '非官方' })) if (!text.includes(v)) bad.push(`看不到${k}`);
@@ -239,6 +249,7 @@ async function run(name, options, desktop) {
     await (desktop ? page.mouse.click(...points[p.id]) : page.touchscreen.tap(...points[p.id]));
     const title = await page.locator('#card h3').textContent({ timeout: 2000 }).catch(() => null);
     if (title !== p.name) missed.push(`點 ${p.name} 卻顯示 ${title}`);
+    if (!!p.details !== !!await page.locator('#teardown').count()) missed.push(`${p.name} ${p.details ? '沒有' : '不該有'}「拆解內部」`);
   }
   add(`分解後 ${spec.parts.length} 個零件都點得到，說明卡正確`, missed);
   if (!desktop) await page.screenshot({ path: `${shots}/${name}_card.png` });
@@ -1503,6 +1514,175 @@ async function runLaunchMotion() {
   return [['發射動態：按鈕可播放、中途可拆開、播完停住、離開後還原', [...bad, ...errors]]];
 }
 
+// ---------------------------------------------------------------- 細部拆解
+// 位置、顯示、材質、鏡頭；收合後要和拆解前完全相同
+const tearState = () => {
+  const V = window.__viewer, out = [cameraText(V)];
+  V.root.traverse((o) => { out.push([o.name, ...o.position.toArray().map((v) => v.toFixed(5)), +o.visible, o.layers.mask].join()); if (o.isMesh) for (const m of [].concat(o.material)) out.push([m.opacity, m.emissive?.getHexString()].join()); });
+  return out;
+  function cameraText({ camera, orbit }) { return [...camera.position.toArray(), ...orbit.target.toArray(), camera.zoom].map((v) => v.toFixed(3)).join(); }
+};
+function measureTear(all) {
+  const V = window.__viewer, { THREE, torn } = V, bad = [];
+  if (!torn) return ['沒有進入細部拆解'];
+  const stage = V.canvas.getBoundingClientRect(), v = new THREE.Vector3(), eps = 1e-5;
+  const boxes = torn.pieces.map((x) => new THREE.Box3().setFromObject(x.node, true));
+  torn.pieces.forEach((x, i) => {
+    if (x.node.position.distanceTo(x.home) < 1e-3) bad.push(`${x.spec.name} 沒有離開原位`);
+    boxes.slice(i + 1).forEach((q, j) => { if (['x', 'y', 'z'].every((k) => boxes[i].min[k] < q.max[k] - eps && q.min[k] < boxes[i].max[k] - eps)) bad.push(`${x.spec.name}×${torn.pieces[i + 1 + j].spec.name} 重疊`); });
+    for (let k = 0; k < 8; k++) {
+      v.set(k & 1 ? boxes[i].max.x : boxes[i].min.x, k & 2 ? boxes[i].max.y : boxes[i].min.y, k & 4 ? boxes[i].max.z : boxes[i].min.z).project(V.camera);
+      if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) { bad.push(`${x.spec.name} 超出畫面`); break; }
+    }
+    // 看得到：至少有一點沒被別的子零件擋住
+    let seen = false;
+    x.node.traverse((o) => {
+      if (seen || !o.isMesh) return;
+      const pos = o.geometry.attributes.position, index = o.geometry.index, tris = index.count / 3, step = Math.max(1, Math.floor(tris / 120));
+      for (let t = 0; t < tris && !seen; t += step) {
+        const c = new THREE.Vector3();
+        for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(pos, index.getX(t * 3 + k)));
+        o.localToWorld(c.divideScalar(3)).project(V.camera);
+        V.picker.at(stage.left + (c.x * 0.5 + 0.5) * stage.width, stage.top + (-c.y * 0.5 + 0.5) * stage.height);
+        for (let n = V.picker.ray.intersectObjects(torn.pieces.map((p) => p.node), true)[0]?.object; n; n = n.parent) if (n === x.node) seen = true;
+      }
+    });
+    if (!seen) bad.push(`${x.spec.name} 被完全擋住`);
+  });
+  const own = new Set(torn.pieces.flatMap((x) => { const list = []; x.node.traverse((o) => list.push(o)); return list; }));
+  V.root.traverse((o) => { if (o.isMesh && (o.layers.mask & 1) !== +own.has(o)) bad.push(`${o.name || '零件'} ${own.has(o) ? '不見了' : '沒有讓開'}`); });
+  const names = [...document.querySelectorAll('.label')].filter((e) => e.offsetParent && e.style.display !== 'none').map((e) => e.textContent);
+  bad.push(...torn.spec.details.filter((d) => !names.includes(d.name)).map((d) => `沒有「${d.name}」的標籤`), ...(names.length !== all ? [`標籤 ${names.length} 個，應為 ${all}`] : []));
+  return bad;
+}
+async function runDetails(name, options, desktop) {
+  const { page, errors, context } = await open(name, `${base}/items/${slug}/index.html`, options);
+  const out = [], add = (label, problems) => out.push([`${name}：${label}`, problems]);
+  const apart = [], back = [], mix = [];
+  const tap = async (selector) => { await page.locator(selector).click({ timeout: 5000 }); await settle(page); };
+  const pick = (p) => tap(`.parts button[data-id="${p.id}"]`);
+  const state = () => page.evaluate(tearState), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  try {
+    await settle(page);
+    for (const p of detailed) {
+      await pick(p);
+      if (await page.locator('#card .pieces li').count() !== p.details.length) apart.push(`${p.name}：說明卡沒有列出細部零件`);
+      const home = await state();
+      await tap('#teardown');
+      apart.push(...(await page.evaluate(measureTear, p.details.length)).map((b) => `${p.name}：${b}`), ...(await page.evaluate(measureLabels, !desktop)).bad.map((b) => `${p.name}：${b}`), ...(await wide(page)));
+      if (await page.locator('#teardown').textContent() !== '收合內部') apart.push(`${p.name}：按鈕沒有變成「收合內部」`);
+      await page.locator('.stage').screenshot({ path: `${shots}/${name}_${p.id}.png` });
+      await tap('#teardown');
+      if (!same(await state(), home)) back.push(`${p.name}：收合後沒有還原`);
+    }
+    // 從各種狀態進入，或拆解中按別的控制鈕
+    const [a] = detailed, b = spec.parts.find((p) => p !== a);
+    await page.locator('.parts button[aria-pressed="true"]').click();
+    const home = await state();
+    const expectHome = async (what) => {
+      if (await page.evaluate(() => window.__viewer.explode)) await setRange(page, '#explode', 0);
+      if (await page.evaluate(() => window.__viewer.selected)) await tap('.parts button[aria-pressed="true"]');
+      if (!same(await state(), home)) mix.push(`${what}：沒有還原`);
+    };
+    await tap('#toggle');
+    await pick(a);
+    await tap('#teardown');
+    mix.push(...(await page.evaluate(measureTear, a.details.length)).map((x) => `全部拆開後：${x}`));
+    await tap('#toggle');
+    if (await page.evaluate(() => window.__viewer.torn || window.__viewer.explode)) mix.push('細部拆解中按「組合回去」沒有作用');
+    await expectHome('細部拆解中按「組合回去」');
+    await pick(a);
+    await tap('#teardown');
+    await setRange(page, '#explode', 1);
+    if (await page.evaluate(() => window.__viewer.torn)) mix.push('細部拆解中拉滑桿，沒有收回');
+    mix.push(...(await page.evaluate(measureOverlap)));
+    await expectHome('細部拆解中拉滑桿');
+    await pick(a);
+    await tap('#teardown');
+    await pick(b);
+    if (await page.evaluate(() => window.__viewer.torn)) mix.push('選了別的零件，沒有收回');
+    await expectHome('選了別的零件');
+    if (spec.drive) {
+      await tap(`[data-mode="${spec.drive.modes[0].id}"]`);
+      await pick(a);
+      await tap('#teardown');
+      if (!await page.evaluate(() => window.__viewer.drive.isHome) || await page.locator('.modes').isVisible()) mix.push('拆解時情境沒有停下');
+      await tap('#teardown');
+      await expectHome('情境中拆解');
+    }
+    if (spec.parts.some((p) => p.shell)) {
+      await tap('#xray');
+      await setRange(page, '#cut', 0.5);
+      await pick(a);
+      await tap('#teardown');
+      mix.push(...(await page.evaluate(measureTear, a.details.length)).map((x) => `透視後：${x}`));
+      if (await page.locator('#xray').getAttribute('aria-pressed') === 'true' || +await page.locator('#cut').inputValue()) mix.push('拆解時透視或剖面沒有關掉');
+      await tap('#teardown');
+      await expectHome('透視與剖面中拆解');
+    }
+    await pick(a);
+    await tap('#teardown');
+    const size = page.viewportSize();
+    const resize = async (to) => {
+      await page.setViewportSize(to);
+      await page.waitForFunction((w) => { const { camera, canvas } = window.__viewer; return innerWidth === w && Math.abs(camera.aspect - canvas.clientWidth / canvas.clientHeight) < 1e-3; }, to.width, { timeout: 10000 });
+      await settle(page);
+    };
+    await resize({ width: size.width - 40, height: size.height - 40 });
+    mix.push(...(await page.evaluate(measureTear, a.details.length)).map((x) => `改變視窗大小後：${x}`));
+    await resize(size);
+    await tap('#teardown');
+    await expectHome('拆解中改變視窗大小');
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  add(`${detailed.length} 項零件都能拆解內部：分開、不重疊、看得到、標名清楚`, apart);
+  add('收合內部後完全還原', back);
+  add('細部拆解和其他操作混用', mix);
+  add('細部拆解沒有錯誤訊息', errors);
+  await context.close();
+  return out;
+}
+// 一般動態：真的有動畫、可中途反悔或打斷、轉過視角後收合仍回到原本的鏡頭
+async function runDetailMotion() {
+  const { page, errors, context } = await open('細部動態', `${base}/items/${slug}/index.html`, { viewport: { width: 640, height: 600 }, reducedMotion: 'no-preference' });
+  const bad = [], [a] = detailed;
+  const until = (fn, what) => page.waitForFunction(fn, null, { timeout: 25000, polling: 50 }).catch(() => bad.push(what));
+  const state = () => page.evaluate(tearState);
+  const home = async (was, what) => { await until(() => !window.__viewer.torn && window.__viewer.settled, `${what}：沒有靜止`); if ((await state()).join('|') !== was) bad.push(`${what}：沒有還原`); };
+  const press = (id) => page.evaluate((s) => document.querySelector(s).click(), id);
+  try {
+    await settle(page);
+    await press(`.parts button[data-id="${a.id}"]`);
+    await settle(page);
+    const was = (await state()).join('|');
+    await press('#teardown');
+    await until(() => window.__viewer.tearK > 0.1 && window.__viewer.tearK < 0.95, '沒有拆解動畫');
+    await press('#teardown');
+    await home(was, '拆到一半收合');
+    await press('#teardown');
+    await until(() => window.__viewer.tearK === 1 && window.__viewer.settled, '沒有拆完');
+    bad.push(...await page.evaluate(measureTear, a.details.length));
+    const box = await page.locator('canvas').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 80, y + 10, { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.click(box.x + box.width * 0.03, box.y + box.height * 0.97);
+    if (!await page.evaluate(() => window.__viewer.torn)) bad.push('拖曳或點空白處後離開了細部拆解');
+    await press('#teardown');
+    await home(was, '轉過視角後收合');
+    await press('#teardown');
+    await until(() => window.__viewer.tearK > 0.1, '第三次沒有拆解');
+    await press('#toggle');
+    await until(() => !window.__viewer.torn && window.__viewer.explode === 1, '拆到一半按「全部拆開」沒有作用');
+    bad.push(...await page.evaluate(measureOverlap));
+    await press('#toggle');
+    await until(() => window.__viewer.explode === 0, '沒有組合回去');
+    await home(was, '拆到一半全部拆開再組合');
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  await context.close();
+  return [['細部動態：有動畫、可中途反悔、收合後鏡頭與零件還原', [...bad, ...errors]]];
+}
+
 async function runLicense() {
   const text = await fetch(`${base}/licenses.txt`).then((r) => (r.ok ? r.text() : ''));
   return [['網站附上第三方授權全文', ['open-3d-skills', 'three.js', 'meshoptimizer', 'Permission is hereby granted'].filter((s) => !text.includes(s)).map((s) => `licenses.txt 缺「${s}」`)]];
@@ -1531,6 +1711,12 @@ const jobs = {
   landscape: runLandscape,
   license: runLicense,
   home: runHome,
+  ...(detailed.length ? {
+    details: () => runDetails('細部', { viewport: { width: 1280, height: 720 } }, true),
+    'details-phone': () => runDetails('細部手機', { viewport: { width: 390, height: 844 }, ...phone }, false),
+    'details-landscape': () => runDetails('細部橫屏', { viewport: { width: 844, height: 390 }, ...phone }, false),
+    'details-motion': runDetailMotion,
+  } : {}),
   ...(spec.motions ? {
     flight: () => runFlight('飛行', { viewport: { width: 1280, height: 720 } }),
     'flight-phone': () => runFlight('飛行手機', { viewport: { width: 390, height: 844 }, ...phone }),

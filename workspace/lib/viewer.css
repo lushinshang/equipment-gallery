@@ -21,6 +21,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 /* 飛行：按鈕浮在畫面上方，標籤加底色才看得清楚 */
 .actions { position: absolute; inset: 12px 8px auto; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; align-items: center; pointer-events: none; }
 .actions button { pointer-events: auto; }
+.torn .labels:first-of-type { display: none; }
 .playing .labels, .playing .actions button { display: none; }
 .actions button:disabled, #labels:disabled { opacity: 0.5; cursor: default; }
 .actions small { padding: 1px 6px; font-size: 12px; background: rgb(246 248 248 / 0.8); border-radius: 3px; }
@@ -59,6 +60,10 @@ aside h2 { margin: 18px 0 8px; font-size: 14px; color: var(--muted); font-weight
 .card .verified, .card .family { color: #2d6a4a; }
 .card .illustrative { color: var(--accent); }
 .card .evidence, .hint { font-size: 13px; color: var(--muted); }
+.card #teardown { margin: 4px 0; border-color: var(--accent); color: var(--accent); }
+.card .pieces { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; }
+.card .pieces small { margin-left: 4px; color: var(--muted); font-size: 11px; }
+.card .pieces .focus { color: var(--accent); font-weight: 600; }
 .parts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .parts button { min-height: 36px; padding: 4px 10px; font-size: 13px; background: none; }
 .parts small { margin-left: 6px; color: var(--muted); font-size: 11px; }
@@ -67,7 +72,7 @@ footer p { margin: 0; }
 .about { padding: 20px 24px 24px; border-top: 1px solid var(--line); background: var(--panel); font-size: 14px; overflow-wrap: anywhere; }
 .about .made-by-ai { margin: 0 0 18px; color: var(--ink); font-weight: 600; }
 .about h2 { margin: 0; font: 600 19px/1.4 "Songti TC", "Noto Serif TC", serif; }
-.about table + h2 { margin-top: 28px; }
+.about table + h2, .about .pieces + h2 { margin-top: 28px; }
 .about h2, .about li { scroll-margin-top: 16px; }
 .about h3 { margin: 18px 0 4px; font-size: 14px; }
 .about p { margin: 4px 0 8px; color: var(--muted); }

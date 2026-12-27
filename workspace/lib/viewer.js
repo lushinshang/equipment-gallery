@@ -35,6 +35,14 @@ function about(spec) {
   const groups = Object.entries(KINDS).map(([kind, name]) => [kind, name, Object.entries(spec.sources).filter(([, s]) => s.kind === kind)]).filter(([, , list]) => list.length);
   const number = new Map(groups.flatMap(([, , list]) => list).map(([id], i) => [id, i + 1]));
   const refs = (ids = []) => ids.map((id) => el('a', { href: `#source-${id}`, textContent: `[${number.get(id)}]`, ariaLabel: `來源 ${number.get(id)}` }));
+  // 細部零件：有依據的逐件寫，示意的併成一行
+  const details = spec.parts.filter((p) => p.details);
+  const pieces = (p) => {
+    const guess = p.details.filter((d) => d.status === 'illustrative').map((d) => d.name);
+    return [el('dt', { textContent: p.name }),
+      ...p.details.filter((d) => d.status !== 'illustrative').map((d) => el('dd', {}, `${d.name}：${STATUS[d.status]}。${d.evidence}`, ...refs(d.sources))),
+      ...(guess.length ? [el('dd', { textContent: `${guess.join('、')}：${STATUS.illustrative}。` })] : [])];
+  };
   const row = (p) => el('tr', {},
     el('th', { scope: 'row', textContent: p.name }), el('td', { textContent: STATUS[p.status] }), el('td', { textContent: p.evidence ?? '沒有找到來源' }),
     el('td', {}, ...refs(p.sources)));
@@ -43,6 +51,10 @@ function about(spec) {
     el('h2', { textContent: `零件表（${spec.parts.length} 件）` }),
     el('p', { textContent: '本站自行整理，不是原廠零件清單，沒有料號與數量。方括號是下方資料來源的編號。' }),
     el('table', {}, el('thead', {}, el('tr', {}, ...['零件', '查證狀態', '依據', '來源'].map((t) => el('th', { scope: 'col', textContent: t })))), el('tbody', {}, ...spec.parts.map(row))),
+    ...(details.length ? [
+      el('h2', { textContent: `細部零件（${details.length} 項，共 ${details.reduce((n, p) => n + p.details.length, 0)} 件）` }),
+      el('p', { textContent: '點選零件後按「拆解內部」看到的內容。同一種零件有好幾個時，只拆其中一個。' }),
+      el('dl', { className: 'pieces' }, ...details.flatMap(pieces))] : []),
     el('h2', { id: 'sources', textContent: '資料來源與權利說明' }),
     el('dl', {},
       el('dt', { textContent: '怎麼使用來源' }), el('dd', {}, spec.rights.use, ...refs(spec.rights.sources)),
@@ -59,6 +71,7 @@ export async function start(spec, modelUrl) {
   document.title = `${spec.title}｜分解圖`;
   const canvas = el('canvas', { ariaLabel: `${spec.title} 的 3D 模型。拖曳可旋轉，點零件看說明。`, role: 'img' });
   const labelLayer = el('div', { className: 'labels', ariaHidden: 'true' });
+  const tearLayer = el('div', { className: 'labels', ariaHidden: 'true', hidden: true });
   const loading = el('p', { className: 'loading', textContent: '模型載入中…' });
   const slider = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0, id: 'explode' });
   const cut = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0, id: 'cut' });
@@ -76,7 +89,7 @@ export async function start(spec, modelUrl) {
     el('label', { htmlFor: 'explode' }, '分解', slider),
     ...(hasShell ? [el('label', { htmlFor: 'cut' }, '剖面', cut), xrayBtn] : []),
     labelsBtn, resetBtn);
-  const stage = el('div', { className: spec.launch ? 'stage has-launch' : 'stage' }, canvas, labelLayer, actionBar, loading);
+  const stage = el('div', { className: spec.launch ? 'stage has-launch' : 'stage' }, canvas, labelLayer, tearLayer, actionBar, loading);
   document.body.append(
     el('header', {}, el('a', { href: '../../index.html', className: 'home', textContent: '全部裝備' }), el('h1', { textContent: spec.title }), el('p', { textContent: spec.summary }),
       el('a', { href: '#sources', className: 'to-sources', textContent: '資料來源（AI 查詢網路資料製作）' })),
@@ -118,11 +131,18 @@ export async function start(spec, modelUrl) {
       Object.assign(node.userData, { explode: off, stage: p.stage, shell: !!p.shell, part: p.id });
       return node;
     });
-    return { spec: p, nodes };
+    // 細部零件：掛在零件底下的子節點，平常不動，「拆解內部」時才分開
+    const pieces = (p.details ?? []).map((d) => {
+      const node = nodes[0].getObjectByName(`${p.id}__${d.id}`);
+      if (!node) throw new Error(`模型缺少細部零件 ${p.id}__${d.id}`);
+      return { spec: d, node, home: node.position.clone(), off: new THREE.Vector3(...toWorld(d.explode)) };
+    });
+    return { spec: p, nodes, pieces };
   });
   const nodes = parts.flatMap((p) => p.nodes);
   const byId = new Map(parts.map((p) => [p.spec.id, p]));
   isolateMaterials(nodes);
+  isolateMaterials(parts.flatMap((p) => p.pieces.map((x) => x.node)));
   root.updateMatrixWorld(true);
   const exploder = new Exploder(root, { parts: nodes });
   const xray = new Xray(root);
@@ -170,7 +190,10 @@ export async function start(spec, modelUrl) {
   function fitAt(t, dir = viewDir, top = THREE.MathUtils.lerp(barSpace(), 18, t)) {
     exploder.set(t);
     root.updateMatrixWorld(true);
-    const points = nodes.flatMap((n) => {
+    return fitNodes(nodes, dir, top);
+  }
+  function fitNodes(list, dir, top) {
+    const points = list.flatMap((n) => {
       const b = new THREE.Box3().setFromObject(n);
       return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
     });
@@ -196,6 +219,9 @@ export async function start(spec, modelUrl) {
     return { centre, dist };
   }
   function layout() {
+    // 細部拆解中改變視窗大小：先收回再重新取景，之後照使用者目前的方向與遠近接回去
+    const again = torn && tearWant ? { part: torn, ...tearView() } : null;
+    closeTear(true);
     const w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -217,6 +243,7 @@ export async function start(spec, modelUrl) {
     frameCamera();
     if (back) { shot = -1; moved = true; }
     if (explode === 0) rig?.pose();
+    if (again) openTear(again.part, true, again);
     dirty = true;
   }
   function frameCamera() {
@@ -248,47 +275,58 @@ export async function start(spec, modelUrl) {
     p.label = labels.add(p.nodes[0], p.spec.name + (p.spec.mirror ? ' ×2' : ''));
     if (p.spec.status === 'illustrative') p.label.el.classList.add('illustrative');
   }
+  const tearLabels = new Labels(tearLayer, camera, canvas, { margin: 14, gap: 5 });
+  tearLabels.far = true;
+  for (const p of parts) for (const x of p.pieces) {
+    x.label = tearLabels.add(x.node, x.spec.name);
+    x.label.hidden = true;
+    if (x.spec.status === 'illustrative') x.label.el.classList.add('illustrative');
+  }
   function syncLabels() {
     const on = labelsChoice ?? !NARROW.matches;
-    labels.compact = NARROW.matches;
+    labels.compact = tearLabels.compact = NARROW.matches;
     labelLayer.hidden = !on;
-    labelLayer.classList.toggle('compact', NARROW.matches);
+    for (const layer of [labelLayer, tearLayer]) layer.classList.toggle('compact', NARROW.matches);
     labelsBtn.textContent = on ? '隱藏標籤' : '顯示標籤';
     dirty = true;
   }
   const ray = new THREE.Raycaster();
   // 引線指向零件朝鏡頭的那一面；包圍盒中心可能是空的（例如圓管）
   function placeAnchors() {
-    const box = new THREE.Box3(), c = new THREE.Vector3(), v = new THREE.Vector3();
     for (const p of parts) {
-      const node = p.nodes[0];
-      box.setFromObject(node).getCenter(c);
-      ray.set(camera.position, v.copy(c).sub(camera.position).normalize());
-      let point = ray.intersectObject(node, true)[0]?.point;
-      if (!point) {
-        let best = Infinity;
-        node.traverse((o) => {
-          if (!o.isMesh) return;
-          const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 300));
-          for (let i = 0; i < pos.count; i += step) {
-            o.localToWorld(v.fromBufferAttribute(pos, i));
-            const d = v.distanceTo(c) + v.distanceTo(camera.position) * 0.2;
-            if (d < best) { best = d; point = v.clone(); }
-          }
-        });
-      }
-      p.label.anchor.copy(node.worldToLocal(point.clone()));
+      anchor(p.nodes[0], p.label);
       p.label.hidden = !!p.spec.inner && p !== selected && explode < 0.12 && !xray.on && +cut.value === 0;
       p.label.focus = p === selected || p === hovered;
     }
   }
+  function anchor(node, label) {
+    const box = new THREE.Box3(), c = new THREE.Vector3(), v = new THREE.Vector3();
+    box.setFromObject(node).getCenter(c);
+    ray.set(camera.position, v.copy(c).sub(camera.position).normalize());
+    let point = ray.intersectObject(node, true)[0]?.point;
+    if (!point) {
+      let best = Infinity;
+      node.traverse((o) => {
+        if (!o.isMesh) return;
+        const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 300));
+        for (let i = 0; i < pos.count; i += step) {
+          o.localToWorld(v.fromBufferAttribute(pos, i));
+          const d = v.distanceTo(c) + v.distanceTo(camera.position) * 0.2;
+          if (d < best) { best = d; point = v.clone(); }
+        }
+      });
+    }
+    label.anchor.copy(node.worldToLocal(point.clone()));
+  }
 
   // ---------------------------------------------------------------- 選取
   function paint() {
-    for (const p of parts) for (const n of p.nodes) tint.set(n, p === selected ? 0.32 : p === hovered ? 0.16 : 0);
+    for (const p of parts) for (const n of p.nodes) tint.set(n, torn ? 0 : p === selected ? 0.32 : p === hovered ? 0.16 : 0);
+    if (piece) tint.set(piece.node, 0.3);
     dirty = true;
   }
   function select(p) {
+    if (p !== torn) closeTear(true);
     selected = p;
     for (const b of list.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === p?.spec.id));
     if (!p) {
@@ -298,7 +336,9 @@ export async function start(spec, modelUrl) {
       card.replaceChildren(
         el('h3', { textContent: s.name }),
         el('p', { className: `status ${s.status}`, textContent: STATUS[s.status] }),
+        ...(s.details ? [tearBtn] : []),
         el('p', { textContent: s.text }),
+        ...(s.details ? [pieceList(p)] : []),
         ...(s.evidence ? [el('p', { className: 'evidence', textContent: `依據：${s.evidence}` })] : []),
         ...(s.sources?.length ? [el('p', { className: 'evidence' }, '來源：', ...s.sources.flatMap((id, i) => [i ? '、' : '', sourceLink(spec.sources[id])]))] : []));
     }
@@ -311,12 +351,158 @@ export async function start(spec, modelUrl) {
     list.append(el('li', {}, b));
   }
   const cutAway = (h) => h.object && section.plane.distanceToPoint(h.point) < 0 && [].concat(h.object.material)[0].clippingPlanes?.length > 0;
-  const partOf = (node) => (node ? byId.get(node.userData.part) : null);
+  const partOf = (node) => (node ? byId.get(node.userData.part) : torn); // 細部拆解中點到空白處，不取消選取
   const picker = new Picker(canvas, camera, nodes, {
     isCut: cutAway,
     onHover: (n) => { hovered = partOf(n); paint(); },
     onPick: (n) => select(partOf(n)),
   });
+
+  // ---------------------------------------------------------------- 細部拆解：只留一個零件，拆成更小的子零件
+  let torn = null, tearK = 0, tearWant = 0, tearFrom = null, tearTo = null, tearHome = null, tearFree = false, piece = null;
+  const TEAR = 1.1; // 秒
+  const tearBtn = el('button', { type: 'button', id: 'teardown', textContent: '拆解內部', onclick: () => {
+    if (torn && tearWant) { closeTear(); return; }
+    openTear(selected);
+    if (NARROW.matches) stage.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' });
+  } });
+  const pieceList = (p) => el('ul', { className: 'pieces' }, ...p.pieces.map((x) => {
+    x.row = el('li', {}, x.spec.name, el('small', { textContent: x.spec.status === 'verified' ? '已查證' : x.spec.status === 'family' ? '同系列資料' : '示意' }));
+    return x.row;
+  }));
+  // 用 layers 隱藏：子零件掛在零件底下，用 visible 會一起消失
+  function showOnly(p) {
+    const keep = new Set();
+    p?.pieces.forEach((x) => x.node.traverse((o) => keep.add(o)));
+    root.traverse((o) => { if (o.isMesh) p && !keep.has(o) ? o.layers.disable(0) : o.layers.enable(0); });
+  }
+  function poseTear(k) {
+    for (const x of torn.pieces) x.node.position.copy(x.home).addScaledVector(x.off, THREE.MathUtils.smoothstep(k, 0, 1));
+    root.updateMatrixWorld(true);
+  }
+  function tearFit(dir) {
+    poseTear(1);
+    const fit = fitNodes(torn.pieces.map((x) => x.node), dir, 18);
+    poseTear(tearK);
+    if (NARROW.matches) fit.dist *= 1.3; // 小畫面的標籤貼在零件旁，要留位置
+    return fit;
+  }
+  const tearDir = (p) => new THREE.Vector3(...toWorld(p.spec.detailView ?? spec.view)).normalize();
+  const cameraNow = () => ({ position: camera.position.clone(), target: orbit.target.clone() });
+  // 使用者轉過或縮放過，就記下方向與遠近
+  function tearView() {
+    if (!tearFree) return {};
+    const offset = camera.position.clone().sub(orbit.target), dist = offset.length(), dir = offset.normalize();
+    return { dir, away: dist / tearFit(dir).dist };
+  }
+  function openTear(p, instant = REDUCED, { dir, away = 1 } = {}) {
+    if (torn === p) { tearWant = 1; tearFrom = null; aimTear(); syncTear(); return; } // 收到一半又按拆解
+    closeTear(true);
+    pendingSlide = false;
+    if (flight?.seq) flight.finish();
+    rig?.snap(true);
+    leaveShot();
+    target = explode;
+    syncToggle();
+    apply();
+    if (+cut.value) { cut.value = 0; section.set(null); }
+    if (xray.on) { autoXray = false; setXray(false); }
+    stopSpin();
+    tearHome = { ...cameraNow(), userMoved };
+    torn = p;
+    tearK = instant ? 1 : 0;
+    tearWant = 1;
+    orbit.minDistance = span * 0.02;
+    showOnly(p);
+    for (const x of p.pieces) x.label.hidden = false;
+    aimTear(dir, away);
+    if (dir) tearFree = true;
+    syncTear();
+  }
+  function aimTear(dir = tearDir(torn), away = 1) {
+    const fit = tearFit(dir);
+    tearFrom = tearK === 1 ? null : { ...cameraNow(), k: tearK };
+    tearTo = { target: fit.centre, position: fit.centre.clone().addScaledVector(dir, fit.dist * away) };
+    tearFree = false;
+    if (tearK === 1) moveTear();
+    dirty = true;
+  }
+  function moveTear() {
+    const k = tearFrom ? THREE.MathUtils.smoothstep(Math.abs(tearK - tearFrom.k) / Math.abs(tearWant - tearFrom.k), 0, 1) : 1, from = tearFrom ?? tearTo;
+    camera.position.lerpVectors(from.position, tearTo.position, k);
+    orbit.target.lerpVectors(from.target, tearTo.target, k);
+  }
+  function closeTear(instant = REDUCED) {
+    if (!torn) return;
+    tearWant = 0;
+    if (!instant && tearK) {
+      stopSpin();
+      tearFrom = { ...cameraNow(), k: tearK };
+      tearTo = tearHome;
+      tearFree = false;
+      syncTear();
+      return;
+    }
+    poseTear(0);
+    showOnly(null);
+    for (const x of torn.pieces) { x.node.position.copy(x.home); x.label.hidden = true; }
+    torn = piece = null;
+    tearK = 0;
+    stopSpin();
+    camera.position.copy(tearHome.position);
+    orbit.target.copy(tearHome.target);
+    ({ userMoved } = tearHome);
+    orbit.minDistance = span * 0.15;
+    syncTear();
+  }
+  function stepTear(dt) {
+    if (tearK === tearWant) return;
+    const step = dt / TEAR;
+    tearK = Math.abs(tearWant - tearK) <= step ? tearWant : tearK + Math.sign(tearWant - tearK) * step;
+    poseTear(tearK);
+    if (!tearFree) moveTear();
+    if (tearK === 0) closeTear(true);
+    dirty = true;
+  }
+  function syncTear() {
+    tearBtn.textContent = torn && tearWant ? '收合內部' : '拆解內部';
+    tearLayer.hidden = !torn;
+    stage.classList.toggle('torn', !!torn);
+    labelsBtn.disabled = !!torn;
+    if (rig) moved = true;
+    paint();
+  }
+  // 子零件太小時，標籤靠近零件，不要貼在畫面兩側
+  function placeTear() {
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    let min = Infinity, max = -Infinity;
+    for (const x of torn.pieces) {
+      anchor(x.node, x.label);
+      x.label.focus = x === piece;
+      box.setFromObject(x.node);
+      for (let i = 0; i < 8; i++) {
+        const sx = v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera).x;
+        min = Math.min(min, sx);
+        max = Math.max(max, sx);
+      }
+    }
+    tearLabels.near = [min, max].map((x) => (x * 0.5 + 0.5) * canvas.clientWidth);
+  }
+  function focusPiece(e) {
+    if (!torn) return;
+    picker.at(e.clientX, e.clientY);
+    let o = picker.ray.intersectObjects(torn.pieces.map((x) => x.node), true)[0]?.object ?? null;
+    while (o && !torn.pieces.some((x) => x.node === o)) o = o.parent;
+    const next = torn.pieces.find((x) => x.node === o) ?? null;
+    if (next === piece) return;
+    piece = next;
+    for (const x of torn.pieces) x.row?.classList.toggle('focus', x === piece);
+    paint();
+  }
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) focusPiece(e); });
+  canvas.addEventListener('click', focusPiece);
+  // 按其他控制鈕：先收回再做原本的事
+  for (const type of ['click', 'input']) controlsBar.addEventListener(type, (e) => { if (e.target.closest('#toggle, #fly, #explode, #cut, #xray')) closeTear(true); }, true);
 
   // ---------------------------------------------------------------- 操作
   const syncToggle = () => { toggle.textContent = target > 0.5 ? '組合回去' : '全部拆開'; };
@@ -355,11 +541,12 @@ export async function start(spec, modelUrl) {
     orbit.update();
     orbit.enableDamping = !REDUCED;
     if (launch?.mode) { shot = -1; moved = true; return; }
+    if (torn) { if (tearWant) aimTear(); return; }
     userMoved = false;
     frameCamera();
     dirty = true;
   });
-  orbit.addEventListener('start', () => { userMoved = true; });
+  orbit.addEventListener('start', () => { userMoved = tearFree = true; });
   orbit.addEventListener('change', () => { dirty = true; });
   function apply() {
     slider.value = explode;
@@ -370,12 +557,12 @@ export async function start(spec, modelUrl) {
     dirty = true;
   }
 
-  const held = () => target > 0 || explode > 0; // 拆解中：動作要停、起落架要放下
+  const held = () => target > 0 || explode > 0 || !!torn; // 拆解中：動作要停、起落架要放下
   function syncFlight() {
     flyBtn.textContent = flight.runway ? (flight.seq ? '略過' : flight.flying ? '降落' : '起飛') : (flight.flying ? '停放' : '飛行');
     stage.classList.toggle('sky', flight.flying);
     stage.classList.toggle('playing', !!flight.seq);
-    labelsBtn.disabled = !!flight.seq;
+    labelsBtn.disabled = !!flight.seq || !!torn;
     actionBar.hidden = !flight.flying;
     for (const a of flight.actions) {
       a.button.disabled = held() || !!flight.seq;
@@ -500,7 +687,7 @@ export async function start(spec, modelUrl) {
     for (const x of launch.modes) x.button.setAttribute('aria-pressed', String(x === m));
     launchBar.hidden = held();
     stage.classList.toggle('launching', !!s);
-    labelsBtn.disabled = !!s;
+    labelsBtn.disabled = !!s || !!torn;
     subtitle.hidden = !s;
     subtitle.classList.toggle('interlude', !!now?.card);
     if (now) subtitle.replaceChildren(...(now.time ? [el('b', { textContent: now.time })] : []), now.text);
@@ -565,6 +752,7 @@ export async function start(spec, modelUrl) {
       pendingSlide = false;
       apply();
     }
+    if (torn) stepTear(dt);
     updateCamera(dt);
     if (dirty || cruise) {
       const anchors = dirty;
@@ -573,10 +761,12 @@ export async function start(spec, modelUrl) {
       camera.updateMatrixWorld(true);
       flight?.sky.position.copy(camera.position);
       launch?.sky.position.copy(camera.position);
-      const showLabels = !labelLayer.hidden && !flight?.seq && !launch?.mode;
+      const showLabels = !torn && !labelLayer.hidden && !flight?.seq && !launch?.mode;
       if (showLabels && anchors) placeAnchors();
+      if (torn && anchors) placeTear();
       renderer.render(scene, camera);
       if (showLabels) labels.update();
+      if (torn) tearLabels.update();
     }
     requestAnimationFrame(frame);
   }
@@ -647,7 +837,7 @@ export async function start(spec, modelUrl) {
     root.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
   };
-  window.__viewer = { THREE, lookFrom, seek, stepDrive, flight, drive, launch, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get settled() { return explode === target && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
+  window.__viewer = { THREE, lookFrom, seek, stepDrive, flight, drive, launch, root, nodes, parts, picker, camera, canvas, orbit, get explode() { return explode; }, get selected() { return selected?.spec.id ?? null; }, get torn() { return torn; }, get tearK() { return tearK; }, get settled() { return explode === target && tearK === tearWant && !lift && !dirty && !moved && (!rig || rig.idle(held())); } };
 }
 
 export function fail(error) {
