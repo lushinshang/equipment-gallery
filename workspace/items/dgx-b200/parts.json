@@ -1,0 +1,1320 @@
+{
+  "title": "NVIDIA DGX B200",
+  "summary": "裝有八顆 B200 GPU 的 10U 氣冷 AI 伺服器",
+  "confirmed": "2026-12-27",
+  "view": [
+    0.62,
+    0.85,
+    0.45
+  ],
+  "sources": {
+    "guide": {
+      "title": "NVIDIA DGX B200 User Guide：硬體概觀",
+      "url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html",
+      "kind": "official",
+      "accessed": "2026-12-27"
+    },
+    "firmware": {
+      "title": "NVIDIA DGX B200 User Guide（PDF）：Redfish APIs Support",
+      "url": "https://docs.nvidia.com/dgx/dgxb200-user-guide/dgxb200-user-guide.pdf",
+      "kind": "official",
+      "accessed": "2026-12-27"
+    },
+    "bezel": {
+      "title": "DGX B200 維修手冊：前飾板",
+      "kind": "manual",
+      "section": "Removing and Attaching the Bezel",
+      "accessed": "2026-12-27"
+    },
+    "fan": {
+      "title": "DGX B200 維修手冊：前風扇模組",
+      "kind": "manual",
+      "section": "Front Fan Module Replacement",
+      "accessed": "2026-12-27"
+    },
+    "console": {
+      "title": "DGX B200 維修手冊：前操作面板",
+      "kind": "manual",
+      "section": "Front Console Board Replacement",
+      "accessed": "2026-12-27"
+    },
+    "tray": {
+      "title": "DGX B200 維修手冊：主機板托盤",
+      "kind": "manual",
+      "section": "Motherboard Tray - Removal and Installation",
+      "accessed": "2026-12-27"
+    },
+    "u2": {
+      "title": "DGX B200 維修手冊：U.2 資料碟",
+      "kind": "manual",
+      "section": "U.2 NVMe Cache Drive Replacement",
+      "accessed": "2026-12-27"
+    },
+    "hgx": {
+      "title": "NVIDIA HGX AI Factory 參考架構：組件",
+      "url": "https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/components",
+      "kind": "official",
+      "accessed": "2026-12-27"
+    },
+    "board": {
+      "title": "ServeTheHome：HGX B200 的 NVLink 交換晶片配置",
+      "url": "https://www.servethehome.com/ingrasys-shows-big-nvidia-nvlink-switch-chips-change-to-the-hgx-b200-b100/",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "asrock": {
+      "title": "ServeTheHome：ASRock Rack HGX B200 伺服器評測",
+      "url": "https://www.servethehome.com/asrock-rack-8u8x-gnr2-syn-b200-review-nvidia-hgx-b200-8-gpu-server-intel-xeon/2/",
+      "kind": "media",
+      "accessed": "2026-12-27"
+    },
+    "air": {
+      "title": "NVIDIA DGX SuperPOD 機房設計指南（DGX H100）",
+      "url": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/infrastructure.html",
+      "kind": "official",
+      "accessed": "2026-12-27"
+    },
+    "sheet": {
+      "title": "NVIDIA DGX B200 規格表（2025 年 3 月，MEGWARE 網站上的副本）",
+      "url": "https://www.megware.com/fileadmin/user_upload/LandingPage%20NVIDIA/NVIDIA-dgx-b200-datasheet.pdf",
+      "kind": "official",
+      "accessed": "2026-12-27"
+    }
+  },
+  "rights": {
+    "use": "零件的存在與位置，依下列來源查核後用自己的文字摘述，沒有轉貼手冊的圖片、步驟與料號。3D 模型是自行建模的示意：外形尺寸依使用手冊，零件位置參考手冊的正面、背面與托盤圖，顏色與外觀參考規格表封面。標誌不呈現。",
+    "sources": [
+      "guide",
+      "sheet"
+    ],
+    "owners": "NVIDIA、DGX、ConnectX、BlueField 等名稱與商標，以及文件的文字和圖片，權利屬於 NVIDIA Corporation 及其授權人；Intel、Xeon 屬於 Intel Corporation；媒體報導屬於各媒體。",
+    "manual": "維修手冊只用來查核零件是否存在與大致位置，因此只寫章節名稱，不附連結。"
+  },
+  "parts": [
+    {
+      "id": "Bezel",
+      "name": "前飾板",
+      "text": "機器正面的裝飾蓋，用磁鐵吸附，雙手握住兩側就能取下。",
+      "status": "verified",
+      "evidence": "使用手冊的正面圖標示前飾板；維修手冊寫明以磁鐵固定、握兩側把手取下。",
+      "sources": [
+        "guide",
+        "bezel"
+      ],
+      "mirror": false,
+      "explode": [
+        0.84,
+        0,
+        0
+      ],
+      "stage": 0,
+      "shell": true,
+      "inner": false
+    },
+    {
+      "id": "FanModule",
+      "name": "風扇模組 ×20",
+      "text": "正面四排、每排五組，每組裡有兩顆風扇。",
+      "status": "verified",
+      "evidence": "使用手冊正面圖標示 20 組；維修手冊寫明每組有兩顆風扇。",
+      "sources": [
+        "guide",
+        "fan"
+      ],
+      "mirror": false,
+      "explode": [
+        0.54,
+        0,
+        0.05
+      ],
+      "stage": 0,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "DataDrive",
+      "name": "U.2 資料碟 ×8",
+      "text": "放資料快取的固態硬碟，每顆 3.84 TB，排在正面最下方。",
+      "status": "verified",
+      "evidence": "使用手冊規格表與正面圖標示 8 顆 3.84 TB U.2；維修手冊寫明硬碟接到中介背板。規格表同樣是 8 顆 3.84 TB。",
+      "sources": [
+        "guide",
+        "u2",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        0.48,
+        0,
+        -0.22
+      ],
+      "stage": 0,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "ConsoleBoard",
+      "name": "前操作面板",
+      "text": "正面下方中央的小電路板，有兩個 USB 和一個 VGA，可直接接鍵盤與螢幕。",
+      "status": "verified",
+      "evidence": "使用手冊正面圖標示 2 個 USB 與 1 個 VGA；維修手冊把它列為可單獨更換的零件。",
+      "sources": [
+        "guide",
+        "console"
+      ],
+      "mirror": false,
+      "explode": [
+        0.72,
+        0,
+        -0.22
+      ],
+      "stage": 0,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "Chassis",
+      "name": "機箱",
+      "text": "10U 高的外殼，兩側有鎖在機櫃上的固定耳。",
+      "status": "verified",
+      "evidence": "使用手冊：高 444、寬 482.3、深 897.1 公釐，機架固定螺絲 8 顆。鈑金細節為示意。規格表的長寬高與此相同。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        0.1,
+        0,
+        0.62
+      ],
+      "stage": 1,
+      "shell": true,
+      "inner": false
+    },
+    {
+      "id": "Midplane",
+      "name": "中介背板",
+      "text": "機箱裡的轉接板，GPU 托盤、主機板托盤和硬碟都插在上面。",
+      "status": "verified",
+      "evidence": "使用手冊標示兩個托盤的前端都有接到中介背板的電源、PCIe 與訊號接頭；維修手冊寫明硬碟也接到它。板子形狀為示意。",
+      "sources": [
+        "guide",
+        "tray",
+        "u2"
+      ],
+      "mirror": false,
+      "explode": [
+        0.12,
+        0,
+        -0.1
+      ],
+      "stage": 2,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "PowerSupply",
+      "name": "電源模組 ×6",
+      "text": "背面最下方一排，每組 3.3 kW。正常以 5+1 備援運作。",
+      "status": "verified",
+      "evidence": "使用手冊規格表寫明 6 組 3.3 kW、5+1 備援；背面圖標示位置。",
+      "sources": [
+        "guide"
+      ],
+      "mirror": false,
+      "explode": [
+        0,
+        0,
+        -0.32
+      ],
+      "stage": 0,
+      "shell": false,
+      "inner": false
+    },
+    {
+      "id": "GpuTray",
+      "name": "GPU 托盤",
+      "text": "裝著八顆 GPU 的大托盤，佔背面上半部。",
+      "status": "verified",
+      "evidence": "使用手冊背面圖標示托盤位置，另有托盤俯視圖。",
+      "sources": [
+        "guide"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        0.06
+      ],
+      "stage": 2,
+      "shell": true,
+      "inner": false
+    },
+    {
+      "id": "HgxBoard",
+      "name": "GPU 基板",
+      "text": "承載八顆 GPU 和兩顆 NVLink 交換晶片的大電路板。",
+      "status": "verified",
+      "evidence": "NVIDIA 參考架構說明 HGX B200 基板以八顆 B200 為基礎；使用手冊托盤圖可見配置。線路與小元件為示意。",
+      "sources": [
+        "hgx",
+        "guide"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        0.4
+      ],
+      "stage": 3,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "GpuModule",
+      "name": "B200 GPU 模組 ×8",
+      "text": "負責 AI 運算的主角，八顆合計 1,440 GB 記憶體，前後各四顆。",
+      "status": "verified",
+      "evidence": "使用手冊規格表寫明 8 顆、共 1,440 GB；托盤圖顯示兩排各四顆。模組表面細節為示意。規格表同樣是 8 顆、1,440 GB。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        0.52
+      ],
+      "stage": 4,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "GpuHeatsink",
+      "name": "GPU 散熱器 ×8",
+      "text": "蓋在每顆 GPU 上的高大散熱器，靠前方風扇吹風散熱。",
+      "status": "verified",
+      "evidence": "使用手冊托盤圖可見八組；高大外形依使用同款 HGX B200 基板的 ASRock Rack 評測。鰭片數量為示意。規格表封面的分解圖可見八組深色散熱器。",
+      "sources": [
+        "guide",
+        "asrock",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        0.8
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "NvSwitch",
+      "name": "NVLink 交換晶片 ×2",
+      "text": "讓八顆 GPU 彼此高速互傳資料，總頻寬 14.4 TB/s，位在兩排 GPU 之間。",
+      "status": "verified",
+      "evidence": "使用手冊寫明 2 顆、14.4 TB/s，托盤圖標在中央；ServeTheHome 在 HGX B200 裸板上看到同樣位置。兩顆的精確位置為示意。規格表同樣是 2 顆、14.4 TB/s。",
+      "sources": [
+        "guide",
+        "board",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        0.59
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "Retimer",
+      "name": "PCIe 訊號中繼晶片",
+      "text": "把 GPU 與主機板之間的高速訊號重新整理後再送出，靠近基板邊緣的接頭。",
+      "status": "family",
+      "evidence": "ServeTheHome 在展場的 HGX B200 裸板上看到，並非拆解 DGX B200；數量為示意。",
+      "sources": [
+        "board"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        0.47
+      ],
+      "stage": 4,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "BoardTray",
+      "name": "主機板托盤",
+      "text": "裝著處理器、記憶體和網路卡的托盤，從背面抽出。",
+      "status": "verified",
+      "evidence": "使用手冊背面圖標示位置；維修手冊寫明托盤可拉出，並以拉桿脫離中介背板的接頭。",
+      "sources": [
+        "guide",
+        "tray"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.98
+      ],
+      "stage": 2,
+      "shell": true,
+      "inner": false
+    },
+    {
+      "id": "Motherboard",
+      "name": "主機板",
+      "text": "連接處理器、記憶體與網路模組的主電路板。",
+      "status": "verified",
+      "evidence": "使用手冊的主機板托盤俯視圖。線路與小元件為示意。",
+      "sources": [
+        "guide"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.82
+      ],
+      "stage": 3,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "Cpu",
+      "name": "處理器與散熱器 ×2",
+      "text": "兩顆 Intel Xeon 8570，各 56 核心，負責調度整台機器。",
+      "status": "verified",
+      "evidence": "使用手冊規格表寫明型號與核心數，托盤圖標示位置。規格表同樣是 2 顆 Xeon Platinum 8570，共 112 核心。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.68
+      ],
+      "stage": 4,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "Memory",
+      "name": "記憶體 ×32",
+      "text": "系統記憶體，標準配置共 2 TB，可擴充到 4 TB。",
+      "status": "verified",
+      "evidence": "使用手冊規格表寫明 32 條、2 TB 可升級到 4 TB，托盤圖標示位置。規格表同樣是 2 TB，可擴充到 4 TB。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.54
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "AirBaffle",
+      "name": "記憶體導風罩",
+      "text": "罩在記憶體上方，更換記憶體時要先取下。",
+      "status": "verified",
+      "evidence": "維修手冊寫明先拆托盤上蓋與導風罩才看得到記憶體。外形為示意。",
+      "sources": [
+        "tray"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.26
+      ],
+      "stage": 6,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "NetModule",
+      "name": "ConnectX-7 模組 ×2",
+      "text": "每組裝四張 ConnectX-7 網路卡，合計八張，供多台機器互連。",
+      "status": "verified",
+      "evidence": "使用手冊寫明八張卡分在兩組模組，托盤圖標示位置。規格表同樣是 8 張。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.68
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": true
+    },
+    {
+      "id": "OsfpPort",
+      "name": "OSFP 網路埠與線纜",
+      "text": "背面中央四個網路埠，用內部線纜連到八張 ConnectX-7。",
+      "status": "verified",
+      "evidence": "使用手冊寫明 4 個 OSFP 埠對應 8 張卡，以 DensiLink 線纜連接；托盤圖標示 4 條線纜。走線為示意。規格表同樣是 4 個埠對 8 張卡。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.99,
+        0,
+        -0.4
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": false
+    },
+    {
+      "id": "BlueField",
+      "name": "BlueField-3 網卡 ×2",
+      "text": "負責儲存與管理網路，裝在背面左右兩側的插槽 1 和 2。",
+      "status": "verified",
+      "evidence": "使用手冊規格表寫明 2 張雙埠卡，背面圖標示插槽 1、2。規格表同樣是 2 張雙埠卡。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.56
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": false
+    },
+    {
+      "id": "EthernetCard",
+      "name": "100 GbE 網路卡",
+      "text": "雙埠網路卡，裝在插槽 3，在 BlueField-3 的上方。",
+      "status": "verified",
+      "evidence": "使用手冊背面圖標示插槽 3，托盤圖標示在上層。規格表列有 100 Gb/s 雙埠網路卡。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.26
+      ],
+      "stage": 6,
+      "shell": false,
+      "inner": false
+    },
+    {
+      "id": "BootDrive",
+      "name": "M.2 開機碟與載板",
+      "text": "兩顆 1.92 TB 開機碟裝在同一張載板上，位於插槽 4。",
+      "status": "verified",
+      "evidence": "使用手冊寫明 2 顆 1.92 TB、RAID 1，背面圖標示插槽 4。規格表寫 2 顆 1.9 TB。",
+      "sources": [
+        "guide",
+        "sheet"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.26
+      ],
+      "stage": 6,
+      "shell": false,
+      "inner": false
+    },
+    {
+      "id": "PcieSwitch",
+      "name": "PCIe 交換晶片 ×2",
+      "text": "在處理器、硬碟和網路卡之間分配 PCIe 連線。",
+      "status": "verified",
+      "evidence": "使用手冊 Redfish 章節列出處理器托盤上有兩顆 Gen5 PCIe 交換晶片。托盤圖有兩個未標名稱的散熱器，把它們當成這兩顆是推測，確切位置為示意。",
+      "sources": [
+        "guide",
+        "firmware"
+      ],
+      "mirror": false,
+      "explode": [
+        -0.82,
+        0,
+        -0.68
+      ],
+      "stage": 5,
+      "shell": false,
+      "inner": true
+    }
+  ],
+  "drive": {
+    "note": "情境為示意：光點的速度與數量、路徑的精確走法、組裝順序都沒有來源。前後風向依 NVIDIA 對 DGX H100 的說明，B200 沒有查到同樣的句子；GPU、交換晶片、網路卡與網路埠的連接關係依 B200 使用手冊。",
+    "modes": [
+      {
+        "id": "air",
+        "name": "冷風流向",
+        "caption": "冷風：前方風扇 → GPU 與主機板 → 背面排出",
+        "charge": true,
+        "xray": true,
+        "zoom": 0.8,
+        "sources": [
+          "air",
+          "guide"
+        ],
+        "flows": [
+          {
+            "from": "FanModule",
+            "to": "GpuTray",
+            "path": [
+              [
+                0.62,
+                -0.132,
+                0.3
+              ],
+              [
+                0.36,
+                -0.132,
+                0.3
+              ],
+              [
+                -0.2,
+                -0.132,
+                0.3
+              ],
+              [
+                -0.66,
+                -0.132,
+                0.3
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "GpuTray",
+            "path": [
+              [
+                0.62,
+                -0.132,
+                0.39
+              ],
+              [
+                0.36,
+                -0.132,
+                0.39
+              ],
+              [
+                -0.2,
+                -0.132,
+                0.39
+              ],
+              [
+                -0.66,
+                -0.132,
+                0.39
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "GpuTray",
+            "path": [
+              [
+                0.62,
+                0,
+                0.3
+              ],
+              [
+                0.36,
+                0,
+                0.3
+              ],
+              [
+                -0.2,
+                0,
+                0.3
+              ],
+              [
+                -0.66,
+                0,
+                0.3
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "GpuTray",
+            "path": [
+              [
+                0.62,
+                0,
+                0.39
+              ],
+              [
+                0.36,
+                0,
+                0.39
+              ],
+              [
+                -0.2,
+                0,
+                0.39
+              ],
+              [
+                -0.66,
+                0,
+                0.39
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "GpuTray",
+            "path": [
+              [
+                0.62,
+                0.132,
+                0.3
+              ],
+              [
+                0.36,
+                0.132,
+                0.3
+              ],
+              [
+                -0.2,
+                0.132,
+                0.3
+              ],
+              [
+                -0.66,
+                0.132,
+                0.3
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "GpuTray",
+            "path": [
+              [
+                0.62,
+                0.132,
+                0.39
+              ],
+              [
+                0.36,
+                0.132,
+                0.39
+              ],
+              [
+                -0.2,
+                0.132,
+                0.39
+              ],
+              [
+                -0.66,
+                0.132,
+                0.39
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "BoardTray",
+            "path": [
+              [
+                0.62,
+                -0.105,
+                0.125
+              ],
+              [
+                0.36,
+                -0.105,
+                0.125
+              ],
+              [
+                0.26,
+                -0.105,
+                0.1
+              ],
+              [
+                -0.2,
+                -0.105,
+                0.112
+              ],
+              [
+                -0.66,
+                -0.105,
+                0.112
+              ]
+            ]
+          },
+          {
+            "from": "FanModule",
+            "to": "BoardTray",
+            "path": [
+              [
+                0.62,
+                0.105,
+                0.125
+              ],
+              [
+                0.36,
+                0.105,
+                0.125
+              ],
+              [
+                0.26,
+                0.105,
+                0.1
+              ],
+              [
+                -0.2,
+                0.105,
+                0.112
+              ],
+              [
+                -0.66,
+                0.105,
+                0.112
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "nvlink",
+        "name": "GPU 互傳",
+        "caption": "前排 GPU → NVLink 交換晶片 → 後排 GPU",
+        "xray": true,
+        "sources": [
+          "guide",
+          "board"
+        ],
+        "toggle": {
+          "name": "反向傳送",
+          "caption": "後排 GPU → NVLink 交換晶片 → 前排 GPU"
+        },
+        "flows": [
+          {
+            "from": "GpuModule",
+            "to": "NvSwitch",
+            "path": [
+              [
+                0.079,
+                -0.132,
+                0.176
+              ],
+              [
+                0.05,
+                -0.132,
+                0.215
+              ],
+              [
+                -0.02,
+                -0.075,
+                0.27
+              ],
+              [
+                -0.062,
+                -0.075,
+                0.28
+              ]
+            ]
+          },
+          {
+            "from": "GpuModule",
+            "to": "NvSwitch",
+            "path": [
+              [
+                0.079,
+                -0.044,
+                0.176
+              ],
+              [
+                0.05,
+                -0.044,
+                0.215
+              ],
+              [
+                -0.02,
+                -0.075,
+                0.27
+              ],
+              [
+                -0.062,
+                -0.075,
+                0.28
+              ]
+            ]
+          },
+          {
+            "from": "GpuModule",
+            "to": "NvSwitch",
+            "path": [
+              [
+                0.079,
+                0.044,
+                0.176
+              ],
+              [
+                0.05,
+                0.044,
+                0.215
+              ],
+              [
+                -0.02,
+                0.075,
+                0.27
+              ],
+              [
+                -0.062,
+                0.075,
+                0.28
+              ]
+            ]
+          },
+          {
+            "from": "GpuModule",
+            "to": "NvSwitch",
+            "path": [
+              [
+                0.079,
+                0.132,
+                0.176
+              ],
+              [
+                0.05,
+                0.132,
+                0.215
+              ],
+              [
+                -0.02,
+                0.075,
+                0.27
+              ],
+              [
+                -0.062,
+                0.075,
+                0.28
+              ]
+            ]
+          },
+          {
+            "from": "NvSwitch",
+            "to": "GpuModule",
+            "path": [
+              [
+                -0.062,
+                -0.075,
+                0.28
+              ],
+              [
+                -0.1,
+                -0.075,
+                0.27
+              ],
+              [
+                -0.168,
+                -0.132,
+                0.215
+              ],
+              [
+                -0.198,
+                -0.132,
+                0.176
+              ]
+            ]
+          },
+          {
+            "from": "NvSwitch",
+            "to": "GpuModule",
+            "path": [
+              [
+                -0.062,
+                -0.075,
+                0.28
+              ],
+              [
+                -0.1,
+                -0.075,
+                0.27
+              ],
+              [
+                -0.168,
+                -0.044,
+                0.215
+              ],
+              [
+                -0.198,
+                -0.044,
+                0.176
+              ]
+            ]
+          },
+          {
+            "from": "NvSwitch",
+            "to": "GpuModule",
+            "path": [
+              [
+                -0.062,
+                0.075,
+                0.28
+              ],
+              [
+                -0.1,
+                0.075,
+                0.27
+              ],
+              [
+                -0.168,
+                0.044,
+                0.215
+              ],
+              [
+                -0.198,
+                0.044,
+                0.176
+              ]
+            ]
+          },
+          {
+            "from": "NvSwitch",
+            "to": "GpuModule",
+            "path": [
+              [
+                -0.062,
+                0.075,
+                0.28
+              ],
+              [
+                -0.1,
+                0.075,
+                0.27
+              ],
+              [
+                -0.168,
+                0.132,
+                0.215
+              ],
+              [
+                -0.198,
+                0.132,
+                0.176
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "network",
+        "name": "對外網路",
+        "caption": "GPU → ConnectX-7 網路模組 → 背面 OSFP 埠",
+        "xray": true,
+        "zoom": 0.9,
+        "sources": [
+          "guide"
+        ],
+        "toggle": {
+          "name": "接收資料",
+          "caption": "背面 OSFP 埠 → ConnectX-7 網路模組 → GPU"
+        },
+        "flows": [
+          {
+            "from": "GpuModule",
+            "to": "NetModule",
+            "path": [
+              [
+                -0.06,
+                0.132,
+                0.176
+              ],
+              [
+                0.255,
+                0.132,
+                0.166
+              ],
+              [
+                0.284,
+                0.132,
+                0.166
+              ],
+              [
+                0.284,
+                0.132,
+                0.062
+              ],
+              [
+                0.25,
+                0.132,
+                0.062
+              ],
+              [
+                0.145,
+                0.132,
+                0.085
+              ]
+            ]
+          },
+          {
+            "from": "GpuModule",
+            "to": "NetModule",
+            "path": [
+              [
+                -0.06,
+                -0.132,
+                0.176
+              ],
+              [
+                0.255,
+                -0.132,
+                0.166
+              ],
+              [
+                0.284,
+                -0.132,
+                0.166
+              ],
+              [
+                0.284,
+                -0.132,
+                0.062
+              ],
+              [
+                0.25,
+                -0.132,
+                0.062
+              ],
+              [
+                0.145,
+                -0.132,
+                0.085
+              ]
+            ]
+          },
+          {
+            "from": "NetModule",
+            "to": "OsfpPort",
+            "path": [
+              [
+                0.145,
+                0.1455,
+                0.085
+              ],
+              [
+                0.092,
+                0.1455,
+                0.07
+              ],
+              [
+                0,
+                0.19,
+                0.096
+              ],
+              [
+                -0.06,
+                0.2135,
+                0.109
+              ],
+              [
+                -0.205,
+                0.2135,
+                0.109
+              ],
+              [
+                -0.238,
+                0.06,
+                0.114
+              ],
+              [
+                -0.325,
+                0.0375,
+                0.095
+              ],
+              [
+                -0.6,
+                0.0375,
+                0.095
+              ]
+            ]
+          },
+          {
+            "from": "NetModule",
+            "to": "OsfpPort",
+            "path": [
+              [
+                0.145,
+                -0.1455,
+                0.085
+              ],
+              [
+                0.092,
+                -0.1455,
+                0.07
+              ],
+              [
+                0,
+                -0.19,
+                0.096
+              ],
+              [
+                -0.06,
+                -0.2135,
+                0.109
+              ],
+              [
+                -0.205,
+                -0.2135,
+                0.109
+              ],
+              [
+                -0.238,
+                -0.06,
+                0.114
+              ],
+              [
+                -0.325,
+                -0.0375,
+                0.095
+              ],
+              [
+                -0.6,
+                -0.0375,
+                0.095
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "modular",
+        "name": "模組化組裝",
+        "caption": "分開：托盤與電源在後，風扇與硬碟在前",
+        "zoom": 0.45,
+        "sources": [
+          "guide",
+          "tray"
+        ],
+        "modules": {
+          "duration": 8,
+          "groups": [
+            {
+              "name": "機箱與中介背板",
+              "parts": [
+                "Chassis",
+                "Midplane"
+              ],
+              "shift": [
+                0,
+                0,
+                0
+              ],
+              "order": 0
+            },
+            {
+              "name": "GPU 托盤",
+              "parts": [
+                "GpuTray",
+                "HgxBoard",
+                "GpuModule",
+                "GpuHeatsink",
+                "NvSwitch",
+                "Retimer"
+              ],
+              "shift": [
+                -1.0,
+                0,
+                0
+              ],
+              "order": 1
+            },
+            {
+              "name": "主機板托盤",
+              "parts": [
+                "BoardTray",
+                "Motherboard",
+                "Cpu",
+                "Memory",
+                "AirBaffle",
+                "NetModule",
+                "PcieSwitch",
+                "OsfpPort",
+                "BlueField",
+                "EthernetCard",
+                "BootDrive"
+              ],
+              "shift": [
+                -1.12,
+                0,
+                0
+              ],
+              "order": 2
+            },
+            {
+              "name": "電源模組",
+              "parts": [
+                "PowerSupply"
+              ],
+              "shift": [
+                -0.45,
+                0,
+                0
+              ],
+              "order": 3
+            },
+            {
+              "name": "風扇、硬碟與前操作面板",
+              "parts": [
+                "FanModule",
+                "DataDrive",
+                "ConsoleBoard"
+              ],
+              "shift": [
+                0.32,
+                0,
+                0
+              ],
+              "order": 4
+            },
+            {
+              "name": "前飾板",
+              "parts": [
+                "Bezel"
+              ],
+              "shift": [
+                0.55,
+                0,
+                0
+              ],
+              "order": 5
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
