@@ -133,8 +133,9 @@ export async function start(spec, modelUrl) {
     });
     // 細部零件：掛在零件底下的子節點，平常不動，「拆解內部」時才分開
     const pieces = (p.details ?? []).map((d) => {
-      const node = nodes[0].getObjectByName(`${p.id}__${d.id}`);
-      if (!node) throw new Error(`模型缺少細部零件 ${p.id}__${d.id}`);
+      const name = `${nodes[0].name}${d.in ? `__${d.in}` : ''}__${d.id}`;
+      const node = nodes[0].getObjectByName(name);
+      if (!node) throw new Error(`模型缺少細部零件 ${name}`);
       return { spec: d, node, home: node.position.clone(), off: new THREE.Vector3(...toWorld(d.explode)) };
     });
     return { spec: p, nodes, pieces };

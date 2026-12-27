@@ -45,13 +45,13 @@ function checkModules(m, parts, at, need) {
 
 // details：按「拆解內部」時分開的子零件；依據狀態各自標，不沿用零件的
 function checkDetails(p, { need, at, sources, used }) {
-  need(!p.mirror, `${at}：成對零件還不支援 details`);
   need(p.detailView === undefined || point(p.detailView), `${at}：detailView 要是 [前, 左, 上] 三個數字`);
   need(Array.isArray(p.details) && p.details.length >= 2, `${at}：details 至少兩件`);
   const ids = new Set();
   for (const d of Array.isArray(p.details) ? p.details : []) {
     const here = `${at} 細部 ${d.id ?? '?'}`;
     need(/^[A-Z][A-Za-z0-9]*$/.test(d.id ?? '') && !ids.has(d.id) && d.name, `${here}：id（英文大寫開頭、不重複）與 name 都要填`);
+    need(d.in === undefined || (typeof d.in === 'string' && /^[A-Z][A-Za-z0-9]*$/.test(d.in)), `${here}：in 要是英文大寫開頭的字串`);
     ids.add(d.id);
     need(['verified', 'family', 'illustrative'].includes(d.status), `${here}：status 不對`);
     for (const s of d.sources ?? []) { need(sources[s], `${here}：來源 ${s} 不在 sources 裡`); used.add(s); }

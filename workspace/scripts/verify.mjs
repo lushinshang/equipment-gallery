@@ -35,10 +35,13 @@ check(`模型零件與零件表相符（${want.length} 個節點，${(glb.length
   [...want.filter((n) => !got.includes(n)).map((n) => `缺 ${n}`), ...got.filter((n) => !want.includes(n)).map((n) => `多 ${n}`)]);
 if (!results.at(-1)) finish();
 const detailed = spec.parts.filter((p) => p.details);
-if (detailed.length) check(`模型細部零件與零件表相符（${detailed.length} 項）`, detailed.flatMap((p) => {
-  const have = (doc.nodes.find((n) => n.name === p.id).children ?? []).map((i) => doc.nodes[i].name);
-  return p.details.filter((d) => !have.includes(`${p.id}__${d.id}`)).map((d) => `${p.name} 缺 ${d.name}`);
-}));
+const childrenOf = (name) => (doc.nodes.find((n) => n.name === name)?.children ?? []).map((i) => doc.nodes[i].name);
+if (detailed.length) check(`模型細部零件與零件表相符（${detailed.length} 項）`, detailed.flatMap((p) =>
+  (p.mirror ? [`${p.id}_L`, `${p.id}_R`] : [p.id]).flatMap((side) => p.details.flatMap((d) => {
+    const parent = d.in ? `${side}__${d.in}` : side;
+    if (d.in && !childrenOf(side).includes(parent)) return [`${side} 缺子件 ${d.in}`];
+    return childrenOf(parent).includes(`${parent}__${d.id}`) ? [] : [`${side} 缺 ${d.name}（${parent}__${d.id}）`];
+  }))));
 if (!results.at(-1)) finish();
 const source = createHash('sha256').update(readFileSync(`${dir}/build.py`)).update(readFileSync(`${root}/scripts/modelkit.py`)).digest('hex');
 check('模型是用目前的 build.py 做的', doc.scenes[doc.scene ?? 0].extras?.source === source ? [] : ['build.py 或 modelkit.py 改過，要重跑 make.sh']);

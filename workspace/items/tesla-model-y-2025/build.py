@@ -218,6 +218,18 @@ def rod(part, a, b, r, mat, n=10):
     part.cyl(a, b, r, mat, n=n)
 
 
+def span_box(p, f, s, z, mat, **kw):
+    p.box([(a + b) / 2 for a, b in (f, s, z)], [abs(b - a) for a, b in (f, s, z)], mat, **kw)
+
+
+def pieces(p, *names):
+    return {n: p.child(n, (0, 0, 0), (0, 0, 1)) for n in names}
+
+
+def tag(p, f, s, z):
+    p.box((f, s, z), (0.006, 0.006, 0.0004), "White", bevel=0)
+
+
 def cushion(part, center, size, mat, pitch=0.0):
     """軟墊：圓角方塊。"""
     c = Vector(center)
@@ -347,20 +359,30 @@ def hood():
 
 def front_fascia():
     p = Part()
-    on_end(p, 1, 0, math.pi, 0.0, 0.995, "Body", n=60, rows=22)
+    skin, lightbar, headlamp, beam, cam = pieces(p, "Skin", "Lightbar", "Headlamp", "BumperBeam", "FrontCamera").values()
+    tag(p, 2.20, 0, 0.50)
     pi = math.pi
-    on_end(p, 1, 0.0, pi, 0.0, 0.10, "Trim", n=60, rows=3, lift=0.006)
-    on_end(p, 1, 0.98, pi - 0.98, 0.10, 0.27, "Trim", n=36, rows=5, lift=0.004)
+    on_end(skin, 1, 0, pi, 0.0, 0.995, "Body", n=60, rows=22)
+    on_end(skin, 1, 0.0, pi, 0.0, 0.10, "Trim", n=60, rows=3, lift=0.006)
+    on_end(skin, 1, 0.98, pi - 0.98, 0.10, 0.27, "Trim", n=36, rows=5, lift=0.004)
     for z in (0.145, 0.185, 0.225):
-        on_end(p, 1, 1.02, pi - 1.02, z, z + 0.012, "DarkMetal", n=36, rows=1, lift=0.012)
+        on_end(skin, 1, 1.02, pi - 1.02, z, z + 0.012, "DarkMetal", n=36, rows=1, lift=0.012)
     for a, b in ((0.42, 0.80), (pi - 0.80, pi - 0.42)):
-        on_end(p, 1, a, b, 0.50, 0.63, "Trim", n=10, rows=4, lift=0.004)
-        on_end(p, 1, a + 0.05, b - 0.05, 0.54, 0.60, "Lamp", n=8, rows=2, lift=0.008)
-    on_end(p, 1, 0.10, pi - 0.10, 0.915, 0.965, "Trim", n=54, rows=3, lift=0.004)
-    on_end(p, 1, 0.62, pi - 0.62, 0.938, 0.955, "Lamp", n=44, rows=1, lift=0.009)
+        on_end(headlamp, 1, a, b, 0.50, 0.63, "Trim", n=10, rows=4, t=0.055, lift=0.004, edge_mat="DarkMetal")
+        on_end(headlamp, 1, a + 0.05, b - 0.05, 0.54, 0.60, "Lamp", n=8, rows=2, t=0.030, lift=0.008)
+    on_end(lightbar, 1, 0.10, pi - 0.10, 0.915, 0.965, "Trim", n=54, rows=3, t=0.032, lift=0.004, edge_mat="DarkMetal")
+    on_end(lightbar, 1, 0.62, pi - 0.62, 0.938, 0.955, "Lamp", n=44, rows=1, t=0.024, lift=0.009)
     for a, b in ((0.14, 0.62), (pi - 0.62, pi - 0.14)):
-        on_end(p, 1, a, b, 0.905, 0.958, "Lamp", n=12, rows=3, lift=0.009)
-    p.box((2.215, 0, 0.50), (0.04, 1.02, 0.10), "Alu")
+        on_end(lightbar, 1, a, b, 0.905, 0.958, "Lamp", n=12, rows=3, t=0.024, lift=0.009)
+    beam.box((2.215, 0, 0.50), (0.04, 1.02, 0.10), "Alu")
+    for s in (-0.43, 0.43):
+        beam.box((2.180, s, 0.50), (0.04, 0.11, 0.095), "DarkMetal")
+    # 前鏡頭與清洗噴嘴：保桿中線下段，不超出外皮
+    span_box(cam, (2.265, 2.310), (-0.032, 0.032), (0.325, 0.375), "Trim", bevel=0)
+    cam.cyl((2.285, 0, 0.350), (2.322, 0, 0.350), 0.017, "Black", n=16)
+    cam.cyl((2.318, 0, 0.350), (2.326, 0, 0.350), 0.012, "Glass", n=14)
+    cam.cyl((2.285, 0.022, 0.365), (2.322, 0.022, 0.365), 0.005, "DarkMetal", n=8)
+    cam.wire([(2.285, 0.022, 0.365), (2.260, 0.022, 0.365), (2.260, 0.032, 0.330)], 0.004, "Coolant", n=6)
     return p
 
 
@@ -380,21 +402,38 @@ def fender():
 
 def front_door():
     p = Part()
+    dp, glass, reg, trim, spk, mir = pieces(p, "DoorPanel", "Glass", "Regulator", "Trim", "Speaker", "Mirror").values()
+    tag(p, 0.30, 0.87, 0.70)
     fore, aft = (lambda z: FRONT_CUT - GAP), (lambda z: door_split(z) + GAP)
-    side_block(p, fore, aft, lambda f: SILL + GAP, lambda f: belt_z(f) - 0.004, "Body", rows=16)
-    side_block(p, fore, aft, belt_z, window_top, "Tint", rows=8, t=0.006, lift=-0.004)
-    side_block(p, fore, aft, lambda f: belt_z(f) - 0.012, lambda f: belt_z(f) + 0.010, "Trim", rows=1, lift=0.004)
-    side_block(p, lambda z: door_split(z) + 0.055, aft, belt_z, window_top, "Trim", n=3, rows=8, lift=0.002)
-    # 門內板：只到窗台
+    side_block(dp, fore, aft, lambda f: SILL + GAP, lambda f: belt_z(f) - 0.004, "Body", rows=16)
+    side_block(glass, fore, aft, belt_z, window_top, "Tint", rows=8, t=0.006, lift=-0.004)
+    side_block(dp, fore, aft, lambda f: belt_z(f) - 0.012, lambda f: belt_z(f) + 0.010, "Trim", rows=1, lift=0.004)
+    side_block(dp, lambda z: door_split(z) + 0.055, aft, belt_z, window_top, "Trim", n=3, rows=8, lift=0.002)
+    dp.box((-0.18, side(-0.18, 0.96) + 0.006, 0.955), (0.19, 0.018, 0.026), "Trim")
+    # 門內飾板：只到窗台
     grid = [[v + Vector((0, -0.075, 0)) for v in col] for col in
             [[Vector((f, side(f, z), z)) for z in (0.40, 0.55, 0.70, 0.85, 0.98)] for f in (lerp(0.86, -0.20, i / 12) for i in range(13))]]
-    panel(p, grid, "Fabric", t=0.03)
-    p.box((0.25, side(0.25, 0.7) - 0.125, 0.74), (0.55, 0.05, 0.05), "Seat")
-    p.box((-0.18, side(-0.18, 0.96) + 0.006, 0.955), (0.19, 0.018, 0.026), "Trim")
+    panel(trim, grid, "Fabric", t=0.03)
+    trim.box((0.25, side(0.25, 0.7) - 0.125, 0.74), (0.55, 0.05, 0.05), "Seat")
+    span_box(trim, (0.64, 0.82), (0.802, 0.812), (0.47, 0.63), "Trim", bevel=0)
+    # 門內窗戶升降機（雙軌、兩滑塊、拉索與馬達）
+    for f in (0.135, 0.575):
+        span_box(reg, (f - 0.015, f + 0.015), (0.864, 0.878), (0.46, 0.96), "Steel", bevel=0)
+        span_box(reg, (f - 0.035, f + 0.035), (0.858, 0.884), (0.88, 0.94), "Trim", bevel=0)
+    reg.cyl((0.135, 0.871, 0.48), (0.575, 0.871, 0.94), 0.003, "Steel", n=6)
+    reg.cyl((0.135, 0.871, 0.94), (0.575, 0.871, 0.48), 0.003, "Steel", n=6)
+    reg.cyl((0.35, 0.858, 0.64), (0.35, 0.882, 0.64), 0.036, "DarkMetal", n=16)
+    reg.cyl((0.35, 0.870, 0.64), (0.46, 0.870, 0.56), 0.014, "Black", n=12)
+    # 門內喇叭（低音單體）
+    spk.tube((0.73, 0.848, 0.55), (0.73, 0.866, 0.55), 0.082, 0.012, "Trim", n=16)
+    spk.revolve((0.73, 0.852, 0.55), (0, 0.026, 0), [(0, 0.074), (0.85, 0.026), (1, 0.020)], "Black", n=16)
+    spk.cyl((0.73, 0.858, 0.55), (0.73, 0.865, 0.55), 0.022, "DarkMetal", n=10)
+    spk.cyl((0.73, 0.874, 0.55), (0.73, 0.894, 0.55), 0.044, "Steel", n=14)
     # 後視鏡
-    p.box((0.68, 0.90, 1.075), (0.11, 0.10, 0.03), "Trim")
+    mir.box((0.68, 0.90, 1.075), (0.11, 0.10, 0.03), "Trim")
     rings = [section(0.0, w, h, power=3, n=24) for w, h in ((0.055, 0.045), (0.085, 0.068), (0.090, 0.072), (0.080, 0.062))]
-    p.loft([[Vector((0.745 - 0.045 * i + (0.02 if i == 0 else 0), 0.972 + v.y, 1.145 + v.z)) for v in r] for i, r in enumerate(rings)], "Trim")
+    mir.loft([[Vector((0.745 - 0.0443 * i + (0.02 if i == 0 else 0), 0.972 + v.y, 1.145 + v.z)) for v in r] for i, r in enumerate(rings)], "Trim")
+    span_box(mir, (0.610, 0.6125), (0.907, 1.037), (1.097, 1.193), "Tint", bevel=0)
     p.hinge((FRONT_CUT, 0.885, 0.7), (0, 0, 1))
     return p
 
@@ -473,31 +512,77 @@ def frunk():
 
 def heat_pump():
     p = Part()
-    p.cyl((1.47, 0.02, 0.62), (1.47, 0.27, 0.62), 0.075, "Alu", n=28)
-    p.cyl((1.47, -0.005, 0.62), (1.47, 0.02, 0.62), 0.060, "DarkMetal", n=28)
-    p.box((1.47, 0.20, 0.715), (0.10, 0.12, 0.05), "HV")
-    p.box((1.48, -0.20, 0.70), (0.13, 0.30, 0.20), "Alu")
-    p.box((1.48, -0.20, 0.82), (0.10, 0.22, 0.05), "Trim")
-    p.cyl((1.48, -0.38, 0.70), (1.48, -0.35, 0.70), 0.065, "Coolant", n=24)
+    man, octo, bpump, ppump, chil, bot, comp = pieces(
+        p, "Manifold", "Octovalve", "BatteryPump", "PowertrainPump", "Chiller", "CoolantBottle", "Compressor"
+    ).values()
+    tag(p, 1.48, -0.20, 0.70)
+    # 壓縮機
+    comp.cyl((1.47, 0.02, 0.62), (1.47, 0.27, 0.62), 0.075, "Alu", n=24)
+    comp.cyl((1.47, -0.005, 0.62), (1.47, 0.02, 0.62), 0.060, "DarkMetal", n=24)
+    comp.box((1.47, 0.20, 0.715), (0.10, 0.12, 0.05), "HV")
+    # 冷媒與冷卻液歧管
+    span_box(man, (1.430, 1.535), (-0.350, -0.050), (0.665, 0.795), "Alu", bevel=0.010)
     for k in range(4):
-        p.cyl((1.405, -0.31 + k * 0.075, 0.64), (1.375, -0.31 + k * 0.075, 0.64), 0.020, "Coolant", n=14)
-    p.wire([(1.47, -0.05, 0.75), (1.47, 0.02, 0.78), (1.47, 0.10, 0.76), (1.47, 0.12, 0.69)], 0.012, "Alu", n=10)
+        man.cyl((1.430, -0.31 + k * 0.075, 0.68), (1.375, -0.31 + k * 0.075, 0.68), 0.018, "Coolant", n=12)
+    man.wire([(1.47, -0.05, 0.75), (1.47, 0.02, 0.78), (1.47, 0.10, 0.76), (1.47, 0.12, 0.69)], 0.012, "Alu", n=10)
+    # 八通閥
+    octo.cyl((1.48, -0.377, 0.715), (1.48, -0.350, 0.715), 0.062, "Coolant", n=20)
+    octo.cyl((1.48, -0.380, 0.715), (1.48, -0.365, 0.715), 0.036, "DarkMetal", n=16)
+    octo.cyl((1.48, -0.352, 0.715), (1.48, -0.345, 0.715), 0.065, "Trim", n=20)
+    # 電池冷卻液泵與動力冷卻液泵
+    for pump, s in ((bpump, -0.300), (ppump, -0.195)):
+        pump.cyl((1.48, s, 0.565), (1.48, s, 0.630), 0.036, "DarkMetal", n=16)
+        pump.cyl((1.48, s, 0.630), (1.48, s, 0.660), 0.042, "Coolant", n=16)
+        pump.cyl((1.48, s, 0.645), (1.48, s + 0.045, 0.645), 0.013, "Coolant", n=10)
+    # 電池冷卻器（疊片式熱交換器）
+    span_box(chil, (1.430, 1.530), (-0.138, -0.058), (0.580, 0.655), "Alu", bevel=0.004)
+    for z in (0.592, 0.608, 0.624, 0.640):
+        span_box(chil, (1.428, 1.532), (-0.140, -0.056), (z, z + 0.004), "DarkMetal", bevel=0)
+    chil.cyl((1.455, -0.098, 0.652), (1.455, -0.098, 0.662), 0.011, "Copper", n=10)
+    chil.cyl((1.505, -0.098, 0.652), (1.505, -0.098, 0.662), 0.011, "Coolant", n=10)
+    # 冷卻液瓶
+    span_box(bot, (1.430, 1.530), (-0.310, -0.090), (0.796, 0.835), "White", bevel=0.006)
+    span_box(bot, (1.432, 1.528), (-0.308, -0.092), (0.796, 0.816), "Coolant", bevel=0)
+    bot.cyl((1.48, -0.14, 0.835), (1.48, -0.14, 0.845), 0.022, "Trim", n=16)
+    for f in (1.425, 1.535):
+        span_box(bot, (f - 0.005, f + 0.005), (-0.23, -0.17), (0.795, 0.805), "Trim", bevel=0)
     return p
 
 
 def radiator():
     p = Part()
-    p.box((2.10, 0, 0.44), (0.030, 0.92, 0.36), "DarkMetal")
+    shutter, core, fan = pieces(p, "ActiveShutter", "Core", "FanModule").values()
+    tag(p, 2.09, 0, 0.44)
+    # 主動格柵：原包圍盒前緣內的框與橫向葉片
+    for z0, z1 in ((0.255, 0.273), (0.607, 0.625)):
+        span_box(shutter, (2.111, 2.1225), (-0.45, 0.45), (z0, z1), "Trim", bevel=0)
+    for s0, s1 in ((-0.45, -0.432), (0.432, 0.45)):
+        span_box(shutter, (2.111, 2.1225), (s0, s1), (0.255, 0.625), "Trim", bevel=0)
+    span_box(shutter, (2.111, 2.1225), (-0.012, 0.012), (0.273, 0.607), "Trim", bevel=0)
+    span_box(shutter, (2.111, 2.122), (-0.025, 0.025), (0.41, 0.47), "Black", bevel=0)
+    for k in range(8):
+        shutter.box((2.115, 0, 0.295 + k * 0.041), (0.004, 0.85, 0.022), "DarkMetal", pitch=0.22, bevel=0)
+    # 散熱器本體與兩側水箱
+    core.box((2.094, 0, 0.44), (0.026, 0.92, 0.36), "DarkMetal", bevel=0)
     for k in range(17):
-        p.box((2.118, 0, 0.285 + k * 0.0195), (0.008, 0.88, 0.006), "Alu", bevel=0)
+        core.box((2.109, 0, 0.285 + k * 0.0195), (0.006, 0.88, 0.006), "Alu", bevel=0)
     for s in (-0.475, 0.475):
-        p.box((2.10, s, 0.44), (0.045, 0.035, 0.38), "Trim")
-    p.box((2.070, 0, 0.44), (0.020, 0.90, 0.36), "Trim")
-    p.tube((2.030, 0, 0.44), (2.060, 0, 0.44), 0.175, 0.012, "Trim", n=36)
-    p.cyl((2.030, 0, 0.44), (2.058, 0, 0.44), 0.050, "DarkMetal")
+        core.box((2.096, s, 0.44), (0.036, 0.035, 0.38), "Trim")
+    core.cyl((2.078, 0.465, 0.56), (2.066, 0.465, 0.56), 0.016, "Coolant", n=12)
+    core.cyl((2.078, -0.465, 0.32), (2.066, -0.465, 0.32), 0.016, "Coolant", n=12)
+    # 風扇與風扇框
+    for s0, s1 in ((-0.45, -0.175), (0.175, 0.45)):
+        span_box(fan, (2.060, 2.078), (s0, s1), (0.26, 0.62), "Trim", bevel=0)
+    for z0, z1 in ((0.26, 0.285), (0.595, 0.62)):
+        span_box(fan, (2.060, 2.078), (-0.175, 0.175), (z0, z1), "Trim", bevel=0)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        fan.box((2.065, 0.105 * math.cos(a), 0.44 + 0.105 * math.sin(a)), (0.010, 0.13, 0.014), "DarkMetal", pitch=a, axis="f", bevel=0)
+    fan.tube((2.030, 0, 0.44), (2.060, 0, 0.44), 0.175, 0.012, "Trim", n=32)
+    fan.cyl((2.030, 0, 0.44), (2.058, 0, 0.44), 0.050, "DarkMetal")
     for k in range(7):
         a = 2 * math.pi * k / 7
-        p.box((2.045, 0.108 * math.cos(a), 0.44 + 0.108 * math.sin(a)), (0.010, 0.12, 0.045), "DarkMetal", pitch=a, axis="f", bevel=0)
+        fan.box((2.045, 0.108 * math.cos(a), 0.44 + 0.108 * math.sin(a)), (0.010, 0.12, 0.045), "DarkMetal", pitch=a, axis="f", bevel=0)
     return p
 
 
@@ -560,11 +645,44 @@ def seat(p, s, w, f0, back_f, lean, fabric):
 
 def front_seat():
     p = Part()
-    seat(p, 0.365, 0.47, 0.10, -0.14, 0.30, "Seat")
+    frame, tracks, head, cblow, bblow, cush, back = pieces(
+        p, "CushionFrame", "Tracks", "Headrest", "CushionBlower", "BackrestBlower", "Cushion", "Backrest"
+    ).values()
+    tag(p, 0.05, 0.365, 0.46)
+    s, w, f0, back_f, lean = 0.365, 0.47, 0.10, -0.14, 0.30
+    b = Vector((-math.sin(lean), 0, math.cos(lean)))
+    n_back = Vector((math.cos(lean), 0, math.sin(lean)))
+    # 座墊、椅背、頭枕
+    cushion(cush, (f0, s, 0.565), (0.50, w, 0.155), "Seat", pitch=0.07)
+    cushion(back, Vector((back_f, s, 0.60)) + b * 0.30, (0.60, w * 0.96, 0.135), "Seat", pitch=math.pi / 2 + lean)
+    for d in (-0.05, 0.05):
+        rod(head, Vector((back_f, s + d, 0.60)) + b * 0.58, Vector((back_f, s + d, 0.60)) + b * 0.68, 0.007, "Steel")
+    cushion(head, Vector((back_f, s, 0.60)) + b * 0.71, (0.17, 0.25, 0.10), "Seat", pitch=math.pi / 2 + lean)
     for d in (-0.17, 0.17):
-        p.box((0.05, 0.365 + d, 0.415), (0.56, 0.035, 0.035), "DarkMetal")
-        cushion(p, (0.10, 0.365 + d * 1.18, 0.60), (0.44, 0.075, 0.13), "Seat", pitch=0.07)
-    p.box((0.05, 0.365, 0.455), (0.44, 0.36, 0.06), "Trim")
+        tracks.box((0.05, s + d, 0.415), (0.56, 0.035, 0.035), "DarkMetal")
+        cushion(cush, (0.10, s + d * 1.18, 0.60), (0.44, 0.075, 0.13), "Seat", pitch=0.07)
+    # 滑軌橫向馬達橋
+    tracks.cyl((0.12, s - 0.17, 0.415), (0.12, s + 0.17, 0.415), 0.010, "Steel", n=10)
+    tracks.cyl((0.12, s - 0.055, 0.415), (0.12, s + 0.055, 0.415), 0.017, "Black", n=14)
+    # 座墊骨架
+    for s0, s1 in ((0.185, 0.220), (0.510, 0.545)):
+        span_box(frame, (-0.17, 0.27), (s0, s1), (0.435, 0.485), "DarkMetal")
+    for f in (-0.14, 0.24):
+        frame.cyl((f, 0.21, 0.460), (f, 0.52, 0.460), 0.014, "Steel", n=10)
+    span_box(frame, (-0.14, 0.24), (0.22, 0.51), (0.440, 0.455), "Trim", bevel=0)
+    for f in (-0.06, 0.05, 0.16):
+        span_box(frame, (f - 0.008, f + 0.008), (0.22, 0.51), (0.455, 0.464), "Steel", bevel=0)
+    for ds in (-0.14, 0.14):
+        span_box(frame, (-0.08, 0.18), (s + ds - 0.01, s + ds + 0.01), (0.425, 0.440), "DarkMetal", bevel=0)
+    # 座墊風扇（離心鼓風機，扣在骨架內）
+    cblow.cyl((0.06, s, 0.460), (0.06, s, 0.494), 0.050, "Trim", n=16)
+    cblow.cyl((0.06, s, 0.491), (0.06, s, 0.499), 0.034, "DarkMetal", n=12)
+    span_box(cblow, (0.07, 0.14), (s - 0.03, s + 0.03), (0.468, 0.494), "DarkMetal", bevel=0)
+    # 椅背風扇（藏在椅背內）
+    bc = Vector((back_f, s, 0.60)) + b * 0.26
+    bblow.cyl(bc - n_back * 0.018, bc + n_back * 0.018, 0.045, "Trim", n=16)
+    bblow.cyl(bc + n_back * 0.015, bc + n_back * 0.022, 0.030, "DarkMetal", n=12)
+    bblow.box(bc + b * 0.042, (0.055, 0.052, 0.024), "DarkMetal", pitch=math.pi / 2 + lean, bevel=0)
     return p
 
 
@@ -581,44 +699,142 @@ PACK = (1.035, -1.035, 0.70)
 
 def hv_battery():
     p = Part()
+    top_c, anc, cells, cool, frame, skid = pieces(
+        p, "TopCover", "AncillaryCover", "CellModules", "CoolingPlate", "Frame", "FrontSkidPlate"
+    ).values()
+    tag(p, 0, 0, 0.27)
     f0, f1, h = PACK
     z0, z1 = CLEAR + 0.022, 0.345
-    p.box(((f0 + f1) / 2, 0, (z0 + z1) / 2), (f0 - f1, 2 * h, z1 - z0), "Pack", bevel=0.018)
+    # 中空電池外框、側邊安裝耳與底板
+    for s0, s1 in ((-h, -h + 0.055), (h - 0.055, h)):
+        span_box(frame, (f1, f0), (s0, s1), (z0, 0.325), "Pack", bevel=0.010)
+    for fa, fb in ((f1, f1 + 0.050), (f0 - 0.050, f0)):
+        span_box(frame, (fa, fb), (-h + 0.055, h - 0.055), (z0, 0.325), "Pack", bevel=0.010)
+    span_box(frame, (f1 + 0.050, f0 - 0.050), (-h + 0.055, h - 0.055), (z0, 0.198), "Pack", bevel=0)
+    span_box(frame, (f1 + 0.050, f0 - 0.050), (-0.015, 0.015), (0.198, 0.315), "Alu", bevel=0)
+    for f in (-0.32, 0.32):
+        span_box(frame, (f - 0.014, f + 0.014), (-h + 0.055, h - 0.055), (0.198, 0.222), "Alu", bevel=0)
     for s in (h + 0.018, -h - 0.018):
-        p.box(((f0 + f1) / 2, s, 0.235), (f0 - f1 - 0.10, 0.045, 0.07), "Alu")
+        frame.box(((f0 + f1) / 2, s, 0.235), (f0 - f1 - 0.10, 0.045, 0.07), "Alu")
         for k in range(9):
-            p.cyl((0.84 - k * 0.21, s, 0.196), (0.84 - k * 0.21, s, 0.274), 0.010, "Steel", n=10)
-    for k in range(9):    # 上蓋壓筋
-        p.box((0.86 - k * 0.165, 0, z1 + 0.002), (0.055, 1.26, 0.010), "DarkMetal", bevel=0.004)
-    p.box((-0.77, 0, 0.405), (0.42, 1.18, 0.125), "Pack", bevel=0.025)
-    for s in (0.42, -0.42):
-        p.cyl((-0.80, s, 0.467), (-0.80, s, 0.474), 0.06, "DarkMetal", n=24)
-    p.box((-0.60, 0.36, 0.440), (0.09, 0.12, 0.07), "HV")
-    # 底部護板與高壓線通道兩側的壓筋
+            frame.cyl((0.84 - k * 0.21, s, 0.196), (0.84 - k * 0.21, s, 0.274), 0.010, "Steel", n=8)
     for s in (0.20, 0.40, 0.58, -0.20, -0.40, -0.58):
-        p.box((0, s, z0 - 0.004), (1.90, 0.05, 0.012), "DarkMetal", bevel=0.003)
+        span_box(frame, (-0.95, 0.34), (s - 0.025, s + 0.025), (z0 - 0.010, z0 + 0.002), "DarkMetal", bevel=0)
+    # 前護板（螺栓固定於高壓電池前段底部）
+    span_box(skid, (0.35, 0.95), (-0.62, 0.62), (0.181, 0.190), "Alu", bevel=0)
+    span_box(skid, (0.95, 1.02), (-0.60, 0.60), (0.185, 0.200), "Alu", bevel=0)
+    for s in (0.20, 0.40, 0.58, -0.20, -0.40, -0.58):
+        span_box(skid, (0.35, 0.95), (s - 0.025, s + 0.025), (z0 - 0.010, z0 + 0.002), "DarkMetal", bevel=0)
+    for f in (0.42, 0.88):
+        for s in (-0.54, 0.0, 0.54):
+            skid.cyl((f, s, 0.179), (f, s, 0.192), 0.010, "Steel", n=8)
+    # 冷卻板
+    span_box(cool, (-0.94, 0.94), (-0.61, 0.61), (0.202, 0.214), "Alu", bevel=0)
+    for sc in (-0.465, -0.165, 0.165, 0.465):
+        span_box(cool, (-0.90, 0.90), (sc - 0.032, sc + 0.032), (0.214, 0.220), "Coolant", bevel=0)
+    span_box(cool, (0.89, 0.94), (-0.52, 0.52), (0.214, 0.220), "Coolant", bevel=0)
+    for s in (-0.20, 0.20):
+        cool.cyl((0.94, s, 0.211), (0.98, s, 0.211), 0.008, "Coolant", n=10)
+    # 四條長條電芯模組與表面圓柱電芯陣列示意
+    for sc in (-0.465, -0.165, 0.165, 0.465):
+        span_box(cells, (-0.92, 0.92), (sc - 0.125, sc + 0.125), (0.224, 0.304), "DarkMetal", bevel=0.004)
+        span_box(cells, (-0.90, 0.90), (sc - 0.115, sc - 0.095), (0.304, 0.310), "Copper", bevel=0)
+        for ix in range(8):
+            fx = -0.77 + ix * 0.22
+            for iy in (-0.065, 0.005, 0.075):
+                cells.cyl((fx, sc + iy, 0.304), (fx, sc + iy, 0.312), 0.022, "Steel", n=6)
+    # 上蓋（含壓筋與後段控制艙下緣）
+    span_box(top_c, (f1, f0), (-h, h), (0.325, z1), "Pack", bevel=0)
+    for k in range(9):
+        top_c.box((0.86 - k * 0.165, 0, z1 + 0.002), (0.055, 1.26, 0.010), "DarkMetal", bevel=0)
+    for fa, fb in ((-0.98, -0.945), (-0.595, -0.56)):
+        span_box(top_c, (fa, fb), (-0.59, 0.59), (z1, 0.405), "Pack", bevel=0)
+    for sa, sb in ((-0.59, -0.555), (0.555, 0.59)):
+        span_box(top_c, (-0.945, -0.595), (sa, sb), (z1, 0.405), "Pack", bevel=0)
+    span_box(top_c, (-0.86, -0.68), (-0.28, 0.28), (z1, 0.390), "DarkMetal", bevel=0)
+    span_box(top_c, (-0.84, -0.70), (-0.18, 0.18), (0.390, 0.398), "HV", bevel=0)
+    # 控制艙蓋（含兩處檢測孔蓋與高壓接頭座）
+    span_box(anc, (-0.98, -0.56), (-0.59, 0.59), (0.405, 0.4675), "Pack", bevel=0.015)
+    for s in (0.42, -0.42):
+        anc.cyl((-0.80, s, 0.467), (-0.80, s, 0.474), 0.06, "DarkMetal", n=24)
+    anc.box((-0.60, 0.36, 0.440), (0.09, 0.12, 0.07), "HV")
     return p
 
 
 def drive_unit(e):
-    """前後驅動單元：馬達、減速齒輪箱、逆變器。e = 1 前、-1 後。"""
+    """前後驅動單元：馬達（中空外殼＋定子＋轉子）、減速齒輪箱、逆變器、油泵、油濾，前單元另含熱交換器。"""
     p = Part()
+    names = ("Inverter", "Gearbox", "HeatExchanger", "OilPump", "OilFilter", "Rotor", "Stator") if e == 1 else (
+        "Inverter", "OilPump", "OilFilter", "Gearbox", "Rotor", "Stator"
+    )
+    o = pieces(p, *names)
     c = e * (AXLE - 0.04)
     m, z = c - e * 0.13, 0.43
     size = 0.125 if e == 1 else 0.140
-    p.cyl((m, -0.20, z), (m, 0.09, z), size, "Alu", n=40)
+    tag(p, m, -0.05, z)
+    # 齒輪箱與中空馬達外殼
+    gb = o["Gearbox"]
+    gb.tube((m, -0.20, z), (m, 0.09, z), size, 0.014, "Alu", n=28)
     for k in range(5):
-        p.tube((m, -0.17 + k * 0.055, z), (m, -0.155 + k * 0.055, z), size + 0.008, 0.012, "Alu", n=40)
-    p.cyl((m, -0.225, z), (m, -0.20, z), size * 0.80, "DarkMetal", n=36)
+        gb.tube((m, -0.17 + k * 0.055, z), (m, -0.155 + k * 0.055, z), size + 0.008, 0.012, "Alu", n=28)
+    gb.tube((m, -0.225, z), (m, -0.20, z), size * 0.80, size * 0.50, "DarkMetal", n=28)
     prof = [(0, 0.86), (0.12, 1.0), (0.88, 1.0), (1, 0.86)]
-    p.revolve((m, 0.09, z), (0, 0.12, 0), [(t, size * k) for t, k in prof], "Pack", n=36)
-    p.revolve((c, 0.09, R + 0.01), (0, 0.12, 0), [(t, 0.125 * k) for t, k in prof], "Pack", n=36)
-    p.revolve((c - e * 0.07, 0.09, 0.40), (0, 0.12, 0), [(t, 0.12 * k) for t, k in prof], "Pack", n=36)
-    p.box((m - e * 0.02, -0.05, z + size + 0.025), (0.24, 0.28, 0.07), "Pack")
-    p.box((m - e * 0.02, -0.05, z + size + 0.065), (0.20, 0.24, 0.014), "DarkMetal")
-    p.box((m - e * 0.155, -0.05, z + size + 0.015), (0.05, 0.10, 0.05), "HV")
+    gb.revolve((m, 0.09, z), (0, 0.12, 0), [(t, size * k) for t, k in prof], "Pack", n=28)
+    gb.revolve((c, 0.09, R + 0.01), (0, 0.12, 0), [(t, 0.125 * k) for t, k in prof], "Pack", n=28)
+    gb.revolve((c - e * 0.07, 0.09, 0.40), (0, 0.12, 0), [(t, 0.12 * k) for t, k in prof], "Pack", n=28)
     for s, d in ((0.21, 0.03), (-0.225, -0.03)):
-        p.cyl((c, s if s > 0 else 0.09, R), (c, s + d, R), 0.036, "DarkMetal")
+        gb.cyl((c, s if s > 0 else 0.09, R), (c, s + d, R), 0.036, "DarkMetal")
+    # 定子（中空鐵芯＋兩端銅線圈與槽內繞組）
+    st = o["Stator"]
+    st.tube((m, -0.175, z), (m, 0.065, z), size - 0.018, 0.026, "DarkMetal", n=20)
+    st.tube((m, -0.195, z), (m, -0.175, z), size - 0.022, 0.020, "Copper", n=20)
+    st.tube((m, 0.065, z), (m, 0.085, z), size - 0.022, 0.020, "Copper", n=20)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        rb = size - 0.038
+        st.cyl((m + rb * math.cos(a), -0.190, z + rb * math.sin(a)), (m + rb * math.cos(a), 0.080, z + rb * math.sin(a)), 0.006, "Copper", n=6)
+    # 轉子（前：鑄鋁鼠籠感應轉子示意；後：鐵芯轉子示意）
+    rt = o["Rotor"]
+    rt.cyl((m, -0.205, z), (m, 0.095, z), 0.020, "Steel", n=16)
+    r_core = size - 0.050
+    rt.cyl((m, -0.165, z), (m, 0.055, z), r_core, "Alu" if e == 1 else "DarkMetal", n=24)
+    rt.cyl((m, -0.180, z), (m, -0.165, z), r_core - 0.002, "Alu" if e == 1 else "Steel", n=20)
+    rt.cyl((m, 0.055, z), (m, 0.070, z), r_core - 0.002, "Alu" if e == 1 else "Steel", n=20)
+    if e == 1:
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            rb = r_core - 0.003
+            rt.cyl((m + rb * math.cos(a), -0.178, z + rb * math.sin(a)), (m + rb * math.cos(a), 0.068, z + rb * math.sin(a)), 0.004, "Alu", n=6)
+    else:
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            rb = r_core - 0.004
+            rt.box((m + rb * math.cos(a), -0.055, z + rb * math.sin(a)), (0.008, 0.21, 0.022), "Steel", pitch=a, bevel=0)
+    # 逆變器
+    inv = o["Inverter"]
+    inv.box((m - e * 0.02, -0.05, z + size + 0.025), (0.24, 0.28, 0.07), "Pack")
+    inv.box((m - e * 0.02, -0.05, z + size + 0.065), (0.20, 0.24, 0.014), "DarkMetal")
+    inv.box((m - e * 0.155, -0.05, z + size + 0.015), (0.05, 0.10, 0.05), "HV")
+    for ds in (-0.06, 0.0, 0.06):
+        span_box(inv, (m - e * 0.04, m + e * 0.02), (-0.05 + ds - 0.012, -0.05 + ds + 0.012), (z + size - 0.015, z + size - 0.005), "Copper", bevel=0)
+    # 電動油泵與旋裝式油濾（貼於外殼下方，不超出原包圍盒）
+    f_aux = c + e * 0.045
+    op = o["OilPump"]
+    op.cyl((f_aux, -0.125, 0.282), (f_aux, -0.055, 0.282), 0.030, "DarkMetal", n=16)
+    op.cyl((f_aux, -0.055, 0.282), (f_aux, -0.025, 0.282), 0.034, "Alu", n=16)
+    span_box(op, (f_aux - 0.022, f_aux + 0.022), (-0.045, -0.020), (0.300, 0.316), "Alu", bevel=0)
+    of = o["OilFilter"]
+    of.cyl((f_aux, 0.072, 0.280), (f_aux, 0.086, 0.280), 0.033, "Alu", n=16)
+    of.cyl((f_aux, 0.005, 0.280), (f_aux, 0.072, 0.280), 0.032, "Black", n=18)
+    of.cyl((f_aux, -0.003, 0.280), (f_aux, 0.005, 0.280), 0.028, "DarkMetal", n=12)
+    # 前驅動單元熱交換器
+    if e == 1:
+        hx = o["HeatExchanger"]
+        span_box(hx, (1.415, 1.515), (-0.16, 0.02), (0.500, 0.560), "Alu", bevel=0.004)
+        for zh in (0.510, 0.522, 0.534, 0.546, 0.556):
+            span_box(hx, (1.415, 1.515), (-0.16, 0.02), (zh, zh + 0.003), "DarkMetal", bevel=0)
+        hx.cyl((1.44, -0.12, 0.560), (1.44, -0.12, 0.585), 0.011, "Coolant", n=10)
+        hx.cyl((1.49, -0.02, 0.560), (1.49, -0.02, 0.585), 0.011, "Coolant", n=10)
     return p
 
 
@@ -655,86 +871,147 @@ def spring(p, a, b, r, wire, turns, mat):
 
 def front_axle():
     p = Part()
+    sub, sway, steer, uca, low, knuck, strut = pieces(
+        p, "Subframe", "StabilizerBar", "SteeringGear", "UpperControlArm", "LowerLinks", "Knuckle", "StrutAssembly"
+    ).values()
     c = AXLE
-    p.box((c - 0.24, 0, 0.225), (0.10, 0.86, 0.06), "DarkMetal")
-    p.box((c + 0.21, 0, 0.225), (0.09, 0.80, 0.06), "DarkMetal")
+    sub.box((c - 0.24, 0, 0.225), (0.10, 0.86, 0.06), "DarkMetal")
+    sub.box((c + 0.21, 0, 0.225), (0.09, 0.80, 0.06), "DarkMetal")
     for m in (1, -1):
-        p.box((c - 0.01, m * 0.38, 0.225), (0.50, 0.075, 0.07), "DarkMetal")
+        sub.box((c - 0.01, m * 0.38, 0.225), (0.50, 0.075, 0.07), "DarkMetal")
         hub = (c, m * 0.655, R)
-        rod(p, (c - 0.20, m * 0.40, 0.235), (c - 0.01, m * 0.655, 0.225), 0.018, "Alu")
-        rod(p, (c + 0.18, m * 0.40, 0.235), (c + 0.01, m * 0.655, 0.225), 0.018, "Alu")
-        rod(p, (c - 0.11, m * 0.50, 0.70), (c, m * 0.635, 0.665), 0.014, "Alu")
-        rod(p, (c + 0.12, m * 0.50, 0.70), (c, m * 0.635, 0.665), 0.014, "Alu")
-        p.box((c, m * 0.650, 0.44), (0.055, 0.040, 0.46), "Alu")
-        p.cyl((c, m * 0.625, R), (c, m * 0.685, R), 0.055, "Alu")
+        o_low = low if m == 1 else p
+        o_uca = uca if m == 1 else p
+        o_knk = knuck if m == 1 else p
+        o_str = strut if m == 1 else p
+        rod(o_low, (c - 0.20, m * 0.40, 0.235), (c - 0.01, m * 0.655, 0.225), 0.018, "Alu")
+        rod(o_low, (c + 0.18, m * 0.40, 0.235), (c + 0.01, m * 0.655, 0.225), 0.018, "Alu")
+        rod(o_uca, (c - 0.11, m * 0.50, 0.70), (c, m * 0.635, 0.665), 0.014, "Alu")
+        rod(o_uca, (c + 0.12, m * 0.50, 0.70), (c, m * 0.635, 0.665), 0.014, "Alu")
+        o_knk.box((c, m * 0.650, 0.44), (0.055, 0.040, 0.46), "Alu")
+        o_knk.cyl((c, m * 0.625, R), (c, m * 0.685, R), 0.055, "Alu")
         rod(p, (c + 0.015, m * 0.265, R), hub, 0.016, "Steel")
-        rod(p, (c, m * 0.575, 0.25), (c, m * 0.575, 0.46), 0.020, "DarkMetal")
-        p.cyl((c, m * 0.575, 0.44), (c, m * 0.590, 0.64), 0.032, "DarkMetal")
-        spring(p, (c, m * 0.578, 0.50), (c, m * 0.598, 0.78), 0.058, 0.0085, 6, "Steel")
-        p.cyl((c, m * 0.598, 0.775), (c, m * 0.60, 0.795), 0.075, "Trim")
-        rod(p, (c - 0.17, m * 0.36, 0.30), (c - 0.12, m * 0.65, 0.33), 0.011, "Steel")
-        p.box((c - 0.07, m * 0.650, 0.33), (0.13, 0.025, 0.03), "Alu")
-    p.cyl((c - 0.17, -0.36, 0.30), (c - 0.17, 0.36, 0.30), 0.030, "Alu")
-    p.cyl((c - 0.17, -0.22, 0.30), (c - 0.17, 0.02, 0.30), 0.045, "DarkMetal", n=24)
-    p.wire([(c + 0.24, -0.58, 0.30), (c + 0.29, -0.45, 0.29), (c + 0.29, 0.45, 0.29), (c + 0.24, 0.58, 0.30)], 0.012, "DarkMetal", n=10)
+        rod(o_str, (c, m * 0.575, 0.25), (c, m * 0.575, 0.46), 0.020, "DarkMetal")
+        o_str.cyl((c, m * 0.575, 0.44), (c, m * 0.590, 0.64), 0.032, "DarkMetal")
+        spring(o_str, (c, m * 0.578, 0.50), (c, m * 0.598, 0.78), 0.058, 0.0085, 6, "Steel")
+        o_str.cyl((c, m * 0.598, 0.775), (c, m * 0.60, 0.795), 0.075, "Trim")
+        rod(steer, (c - 0.17, m * 0.36, 0.30), (c - 0.12, m * 0.65, 0.33), 0.011, "Steel")
+        o_knk.box((c - 0.07, m * 0.650, 0.33), (0.13, 0.025, 0.03), "Alu")
+        rod(sway, (c + 0.24, m * 0.58, 0.30), (c + 0.12, m * 0.58, 0.24), 0.008, "Steel", n=8)
+    steer.cyl((c - 0.17, -0.36, 0.30), (c - 0.17, 0.36, 0.30), 0.030, "Alu")
+    steer.cyl((c - 0.17, -0.22, 0.30), (c - 0.17, 0.02, 0.30), 0.045, "DarkMetal", n=24)
+    sway.wire([(c + 0.24, -0.58, 0.30), (c + 0.29, -0.45, 0.29), (c + 0.29, 0.45, 0.29), (c + 0.24, 0.58, 0.30)], 0.012, "DarkMetal", n=10)
     return p
 
 
 def rear_axle():
     p = Part()
+    sub, sway, spr, damp, toe, low, knuck = pieces(
+        p, "Subframe", "StabilizerBar", "Spring", "Damper", "ToeLink", "LowerRearLink", "Knuckle"
+    ).values()
     c = -AXLE
-    p.box((c + 0.27, 0, 0.240), (0.09, 0.92, 0.06), "DarkMetal")
-    p.box((c - 0.25, 0, 0.240), (0.09, 0.92, 0.06), "DarkMetal")
+    sub.box((c + 0.27, 0, 0.240), (0.09, 0.92, 0.06), "DarkMetal")
+    sub.box((c - 0.25, 0, 0.240), (0.09, 0.92, 0.06), "DarkMetal")
+    # 後防傾桿與連桿（不超出原包圍盒）
+    sway.wire([(c - 0.215, -0.56, 0.305), (c - 0.27, -0.46, 0.305), (c - 0.27, 0.46, 0.305), (c - 0.215, 0.56, 0.305)], 0.011, "DarkMetal", n=10)
     for m in (1, -1):
-        p.box((c + 0.01, m * 0.42, 0.245), (0.60, 0.07, 0.07), "DarkMetal")
-        p.box((c - 0.16, m * 0.545, 0.215), (0.13, 0.27, 0.035), "Alu")
-        rod(p, (c - 0.16, m * 0.42, 0.22), (c - 0.05, m * 0.66, 0.23), 0.016, "Alu")
+        sway.box((c - 0.27, m * 0.35, 0.290), (0.032, 0.032, 0.036), "Trim")
+        rod(sway, (c - 0.215, m * 0.56, 0.305), (c - 0.175, m * 0.56, 0.235), 0.008, "Steel", n=8)
+        sub.box((c + 0.01, m * 0.42, 0.245), (0.60, 0.07, 0.07), "DarkMetal")
+        sub.box((c + 0.02, m * 0.42, 0.40), (0.40, 0.04, 0.28), "DarkMetal")
+        o_low = low if m == 1 else p
+        o_knk = knuck if m == 1 else p
+        o_spr = spr if m == 1 else p
+        o_dmp = damp if m == 1 else p
+        o_low.box((c - 0.16, m * 0.545, 0.215), (0.13, 0.27, 0.035), "Alu")
+        rod(o_low, (c - 0.16, m * 0.42, 0.22), (c - 0.05, m * 0.66, 0.23), 0.016, "Alu")
         for f, z in ((0.22, 0.24), (0.16, 0.52), (-0.14, 0.52), (0.05, 0.30)):
-            rod(p, (c + f, m * 0.42, z), (c + f * 0.22, m * 0.655, z * 0.92 + 0.02), 0.014, "Alu")
-        p.box((c + 0.02, m * 0.42, 0.40), (0.40, 0.04, 0.28), "DarkMetal")
-        p.box((c, m * 0.650, 0.38), (0.075, 0.040, 0.34), "Alu")
-        p.cyl((c, m * 0.625, R), (c, m * 0.685, R), 0.055, "Alu")
+            o_arm = toe if (m == 1 and f == 0.22) else p
+            rod(o_arm, (c + f, m * 0.42, z), (c + f * 0.22, m * 0.655, z * 0.92 + 0.02), 0.014, "Alu")
+        o_knk.box((c, m * 0.650, 0.38), (0.075, 0.040, 0.34), "Alu")
+        o_knk.cyl((c, m * 0.625, R), (c, m * 0.685, R), 0.055, "Alu")
         rod(p, (c, m * 0.265, R), (c, m * 0.655, R), 0.016, "Steel")
-        spring(p, (c - 0.16, m * 0.555, 0.235), (c - 0.16, m * 0.555, 0.50), 0.052, 0.009, 5, "Steel")
-        p.cyl((c - 0.16, m * 0.555, 0.50), (c - 0.16, m * 0.555, 0.515), 0.062, "Trim")
-        rod(p, (c + 0.08, m * 0.60, 0.26), (c + 0.06, m * 0.60, 0.52), 0.026, "DarkMetal")
-        rod(p, (c + 0.06, m * 0.60, 0.52), (c + 0.03, m * 0.60, 0.79), 0.014, "Steel")
+        spring(o_spr, (c - 0.16, m * 0.555, 0.235), (c - 0.16, m * 0.555, 0.50), 0.052, 0.009, 5, "Steel")
+        o_spr.cyl((c - 0.16, m * 0.555, 0.50), (c - 0.16, m * 0.555, 0.515), 0.062, "Trim")
+        rod(o_dmp, (c + 0.08, m * 0.60, 0.26), (c + 0.06, m * 0.60, 0.52), 0.026, "DarkMetal")
+        rod(o_dmp, (c + 0.06, m * 0.60, 0.52), (c + 0.03, m * 0.60, 0.79), 0.014, "Steel")
     return p
 
 
 def wheel():
-    """同側的前後輪。會轉的部分是子件，卡鉗留在本體。"""
+    """同側的前後輪。前輪細部掛在 Front 底下，卡鉗直接掛在 Wheel；後輪維持原樣。"""
     p = Part()
+    cal_f = p.child("Caliper", (0, 0, 0), (0, 0, 1))
     for name, c, disc in (("Front", AXLE, 0.355 / 2), ("Rear", -AXLE, 0.335 / 2)):
         s = TRACK
         w = p.child(name, (c, s, R), (0, 1, 0))
         half = 0.1275
         prof = [(-half + 0.012, 0.252), (-half, 0.275), (-half + 0.002, 0.318), (-half + 0.022, R - 0.012), (-half + 0.045, R - 0.002), (0, R),
                 (half - 0.045, R - 0.002), (half - 0.022, R - 0.012), (half - 0.002, 0.318), (half, 0.275), (half - 0.012, 0.252)]
-        ring = lambda r, d: [Vector((c + r * math.cos(2 * math.pi * k / 56), s + d, R + r * math.sin(2 * math.pi * k / 56))) for k in range(56)]  # noqa: E731
-        w.shell([ring(r, d) for d, r in prof], 0.012, "Rubber")
-        for g in (-0.050, 0.0, 0.050):
-            w.shell([ring(R + 0.0008, g - 0.004), ring(R + 0.0008, g + 0.004)], 0.004, "Trim")
-        w.shell([ring(r, d) for d, r in ((-half + 0.014, 0.254), (-half + 0.03, 0.236), (0.05, 0.228), (half - 0.03, 0.236), (half - 0.012, 0.254))], 0.008, "DarkMetal")
         face = half - 0.022
-        w.shell([ring(0.250, face), ring(0.250, face + 0.010)], 0.016, "Alu")
-        for k in range(10):
-            a = 2 * math.pi * k / 10
-            pts = [(0.040, -0.24), (0.040, 0.24), (0.150, 0.13), (0.240, 0.17), (0.240, -0.02), (0.150, -0.04)]
-            pts = [(c + r * math.cos(a + d), s + face - (0.022 if r < 0.1 else 0.008 if r < 0.2 else 0.0), R + r * math.sin(a + d)) for r, d in pts]
-            w.plate(pts, 0.018, "Alu" if k % 2 == 0 else "DarkMetal")
-        w.cyl((c, s + face - 0.045, R), (c, s + face - 0.004, R), 0.058, "DarkMetal", n=28)
         inner = s - 0.055
-        w.tube((c, inner - 0.013, R), (c, inner + 0.013, R), disc, disc - 0.085, "Steel", n=48)
-        w.cyl((c, inner - 0.015, R), (c, inner + 0.030, R), 0.086, "DarkMetal", n=28)
-        # 卡鉗：前輪在後方、後輪在前方
+        if name == "Front":
+            tire, rim, hub, rotor = pieces(w, "Tire", "Rim", "Hub", "Rotor").values()
+            ring = lambda r, d: [Vector((c + r * math.cos(2 * math.pi * k / 56), s + d, R + r * math.sin(2 * math.pi * k / 56))) for k in range(56)]  # noqa: E731
+            # Front 本體保留胎紋溝，維持外緣與 bounds_center 不變
+            for g in (-0.050, 0.0, 0.050):
+                w.shell([ring(R + 0.0008, g - 0.004), ring(R + 0.0008, g + 0.004)], 0.004, "Trim")
+            # 輪胎
+            tire.shell([ring(r, d) for d, r in prof], 0.012, "Rubber")
+            for g in (-0.050, 0.0, 0.050):
+                tire.shell([ring(R + 0.0008, g - 0.004), ring(R + 0.0008, g + 0.004)], 0.004, "Trim")
+            # 輪圈
+            rim.shell([ring(r, d) for d, r in ((-half + 0.014, 0.254), (-half + 0.03, 0.236), (0.05, 0.228), (half - 0.03, 0.236), (half - 0.012, 0.254))], 0.008, "DarkMetal")
+            rim.shell([ring(0.250, face), ring(0.250, face + 0.010)], 0.016, "Alu")
+            for k in range(10):
+                a = 2 * math.pi * k / 10
+                pts = [(0.040, -0.24), (0.040, 0.24), (0.150, 0.13), (0.240, 0.17), (0.240, -0.02), (0.150, -0.04)]
+                pts = [(c + r * math.cos(a + d), s + face - (0.022 if r < 0.1 else 0.008 if r < 0.2 else 0.0), R + r * math.sin(a + d)) for r, d in pts]
+                rim.plate(pts, 0.018, "Alu" if k % 2 == 0 else "DarkMetal")
+            rim.cyl((c, s + face - 0.045, R), (c, s + face - 0.004, R), 0.058, "DarkMetal", n=20)
+            for k in range(5):
+                a = 2 * math.pi * k / 5
+                rim.cyl((c + 0.042 * math.cos(a), s + face - 0.028, R + 0.042 * math.sin(a)),
+                        (c + 0.042 * math.cos(a), s + face - 0.007, R + 0.042 * math.sin(a)), 0.009, "Steel", n=8)
+            # 碟盤（含通風盤面與中空盤帽）
+            rotor.tube((c, inner - 0.013, R), (c, inner + 0.013, R), disc, disc - 0.085, "Steel", n=32)
+            rotor.tube((c, inner - 0.013, R), (c, inner + 0.022, R), 0.095, 0.010, "DarkMetal", n=20)
+            rotor.tube((c, inner + 0.016, R), (c, inner + 0.022, R), 0.095, 0.030, "DarkMetal", n=20)
+            # 輪轂（軸承座、法蘭盤與 5 支輪圈螺栓）
+            hub.cyl((c, inner - 0.045, R), (c, inner + 0.010, R), 0.056, "DarkMetal", n=20)
+            hub.cyl((c, inner + 0.008, R), (c, inner + 0.020, R), 0.078, "Steel", n=20)
+            hub.cyl((c, inner + 0.020, R), (c, inner + 0.030, R), 0.032, "Steel", n=16)
+            for k in range(5):
+                a = 2 * math.pi * k / 5
+                hub.cyl((c + 0.057 * math.cos(a), inner + 0.020, R + 0.057 * math.sin(a)),
+                        (c + 0.057 * math.cos(a), inner + 0.043, R + 0.057 * math.sin(a)), 0.006, "Steel", n=6)
+        else:
+            ring = lambda r, d: [Vector((c + r * math.cos(2 * math.pi * k / 56), s + d, R + r * math.sin(2 * math.pi * k / 56))) for k in range(56)]  # noqa: E731
+            w.shell([ring(r, d) for d, r in prof], 0.012, "Rubber")
+            for g in (-0.050, 0.0, 0.050):
+                w.shell([ring(R + 0.0008, g - 0.004), ring(R + 0.0008, g + 0.004)], 0.004, "Trim")
+            w.shell([ring(r, d) for d, r in ((-half + 0.014, 0.254), (-half + 0.03, 0.236), (0.05, 0.228), (half - 0.03, 0.236), (half - 0.012, 0.254))], 0.008, "DarkMetal")
+            w.shell([ring(0.250, face), ring(0.250, face + 0.010)], 0.016, "Alu")
+            for k in range(10):
+                a = 2 * math.pi * k / 10
+                pts = [(0.040, -0.24), (0.040, 0.24), (0.150, 0.13), (0.240, 0.17), (0.240, -0.02), (0.150, -0.04)]
+                pts = [(c + r * math.cos(a + d), s + face - (0.022 if r < 0.1 else 0.008 if r < 0.2 else 0.0), R + r * math.sin(a + d)) for r, d in pts]
+                w.plate(pts, 0.018, "Alu" if k % 2 == 0 else "DarkMetal")
+            w.cyl((c, s + face - 0.045, R), (c, s + face - 0.004, R), 0.058, "DarkMetal", n=28)
+            w.tube((c, inner - 0.013, R), (c, inner + 0.013, R), disc, disc - 0.085, "Steel", n=48)
+            w.cyl((c, inner - 0.015, R), (c, inner + 0.030, R), 0.086, "DarkMetal", n=28)
+        # 卡鉗：前輪在後方（掛在 Caliper 細部）、後輪在前方（留在本體）
         e = -1 if name == "Front" else 1
         a0 = 0.0 if e == 1 else math.pi
         grid = []
         for k in range(9):
             a = a0 + (k / 8 - 0.5) * 0.85
             grid.append([Vector((c + r * math.cos(a), inner + d, R + r * math.sin(a))) for r, d in ((disc - 0.055, -0.045), (disc + 0.022, -0.045), (disc + 0.022, 0.034), (disc - 0.055, 0.034), (disc - 0.055, 0.017), (disc + 0.008, 0.017), (disc + 0.008, -0.017), (disc - 0.055, -0.017))])
-        p.loft(grid, "Alu")
+        cal = cal_f if name == "Front" else p
+        cal.loft(grid, "Alu")
+        if name == "Front":
+            for ds in (-0.021, 0.013):
+                span_box(cal, (c - 0.180, c - 0.120), (inner + ds, inner + ds + 0.008), (R - 0.055, R + 0.055), "DarkMetal", bevel=0)
     return p
 
 

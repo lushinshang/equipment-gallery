@@ -1,7 +1,7 @@
 {
   "title": "Tesla Model Y（2025 年後）",
   "summary": "純電中型 SUV，台灣版 Long Range 全輪驅動、5 人座。",
-  "confirmed": "2026-12-26",
+  "confirmed": "2026-12-27",
   "view": [
     0.8,
     0.75,
@@ -49,7 +49,40 @@
     "steer": {"title": "Model Y 2025+ 維修手冊：轉向機", "kind": "manual", "section": "Steering Gear - LHD", "accessed": "2026-12-26"},
     "brk": {"title": "Model Y 2025+ 維修手冊：煞車規格", "kind": "manual", "section": "煞車規格（中譯）", "accessed": "2026-12-26"},
     "lv": {"title": "Model Y 2025+ 維修手冊：低壓電池規格", "kind": "manual", "section": "Battery - Low Voltage System", "accessed": "2026-12-26"},
-    "susp": {"title": "Model Y 2025+ 維修手冊：懸吊規格", "kind": "manual", "section": "Suspension", "accessed": "2026-12-26"}
+    "susp": {"title": "Model Y 2025+ 維修手冊：懸吊規格", "kind": "manual", "section": "Suspension", "accessed": "2026-12-26"},
+    "marklines": {"title": "MarkLines：Tesla Model Y Teardown: Electric Powertrain Technology", "url": "https://www.marklines.com/en/report/Munro007_202105", "kind": "media", "accessed": "2026-12-27"},
+    "probe": {"title": "Model Y 2025+ 維修手冊：高壓電池檢測孔蓋", "kind": "manual", "section": "Probe Lid - Ancillary Bay Cover - HV Battery", "accessed": "2026-12-27"},
+    "skid": {"title": "Model Y 2025+ 維修手冊：高壓電池前護板", "kind": "manual", "section": "Skid Plate - HV Battery - Front", "accessed": "2026-12-27"},
+    "fhex": {"title": "Model Y 2025+ 維修手冊：前驅動熱交換器", "kind": "manual", "section": "Heat Exchanger - 3DU", "accessed": "2026-12-27"},
+    "foil": {"title": "Model Y 2025+ 維修手冊：前驅動齒輪箱油液", "kind": "manual", "section": "Gearbox Fluid - Front Drive Unit", "accessed": "2026-12-27"},
+    "rinv": {"title": "Model Y 2025+ 維修手冊：後驅動逆變器", "kind": "manual", "section": "Rear Drive Inverter (3DU)", "accessed": "2026-12-27"},
+    "roil": {"title": "Model Y 2025+ 維修手冊：後驅動油泵", "kind": "manual", "section": "Oil Pump - Rear Drive Unit", "accessed": "2026-12-27"},
+    "bpump": {"title": "Model Y 2025+ 維修手冊：電池冷卻液泵", "kind": "manual", "section": "Coolant Pump - HV Battery (AWD)", "accessed": "2026-12-27"},
+    "ppump": {"title": "Model Y 2025+ 維修手冊：動力冷卻液泵", "kind": "manual", "section": "Coolant Pump - Powertrain", "accessed": "2026-12-27"},
+    "chiller": {"title": "Model Y 2025+ 維修手冊：電池冷卻器", "kind": "manual", "section": "Chiller", "accessed": "2026-12-27"},
+    "cbottle": {"title": "Model Y 2025+ 維修手冊：熱泵冷卻液瓶", "kind": "manual", "section": "Service Kit - Coolant Bottle - Heat Pump", "accessed": "2026-12-27"},
+    "fsway": {"title": "Model Y 2025+ 維修手冊：前防傾桿", "kind": "manual", "section": "Stabilizer Bar - Front", "accessed": "2026-12-27"},
+    "fuca": {"title": "Model Y 2025+ 維修手冊：前上控制臂", "kind": "manual", "section": "Front Upper Control Arm", "accessed": "2026-12-27"},
+    "fknuck": {"title": "Model Y 2025+ 維修手冊：前轉向節", "kind": "manual", "section": "Front Knuckle (AWD)", "accessed": "2026-12-27"},
+    "fstrut": {"title": "Model Y 2025+ 維修手冊：前彈簧避震總成", "kind": "manual", "section": "Damper Coil - Dual Motor - Front", "accessed": "2026-12-27"},
+    "rsway": {"title": "Model Y 2025+ 維修手冊：後防傾桿與連桿", "kind": "manual", "section": "Rear Stabilizer Bar and Links", "accessed": "2026-12-27"},
+    "rtoe": {"title": "Model Y 2025+ 維修手冊：後束角連桿", "kind": "manual", "section": "Rear Suspension Arms - Rear Toe Link", "accessed": "2026-12-27"},
+    "rhub": {"title": "Model Y 2025+ 維修手冊：後輪轂", "kind": "manual", "section": "Hub - Rear", "accessed": "2026-12-27"},
+    "tires": {"title": "Model Y 2025+ 維修手冊：輪圈與輪胎", "kind": "manual", "section": "Wheels and Tires", "accessed": "2026-12-27"},
+    "wassem": {"title": "Model Y 2025+ 維修手冊：輪圈總成", "kind": "manual", "section": "Wheel Assembly", "accessed": "2026-12-27"},
+    "fhub": {"title": "Model Y 2025+ 維修手冊：前輪轂", "kind": "manual", "section": "Hub - Front (AWD)", "accessed": "2026-12-27"},
+    "fcal": {"title": "Model Y 2025+ 維修手冊：前煞車卡鉗", "kind": "manual", "section": "Caliper - Front Brake (Dual Motor)", "accessed": "2026-12-27"},
+    "dglass": {"title": "Model Y 2025+ 維修手冊：前門玻璃", "kind": "manual", "section": "Glass - Door - Front", "accessed": "2026-12-27"},
+    "dreg": {"title": "Model Y 2025+ 維修手冊：前門窗戶升降機", "kind": "manual", "section": "Window Regulator Mechanism - Front Door", "accessed": "2026-12-27"},
+    "dtrim": {"title": "Model Y 2025+ 維修手冊：前門內飾板", "kind": "manual", "section": "Door Trim - Front", "accessed": "2026-12-27"},
+    "dspk": {"title": "Model Y 2025+ 維修手冊：前門喇叭", "kind": "manual", "section": "Speaker - Front Door", "accessed": "2026-12-27"},
+    "mirror": {"title": "Model Y 2025+ 維修手冊：車外後視鏡", "kind": "manual", "section": "Exterior Mirror", "accessed": "2026-12-27"},
+    "sframe": {"title": "Model Y 2025+ 維修手冊：前座墊骨架", "kind": "manual", "section": "Frame - Cushion - 1st Row Seat", "accessed": "2026-12-27"},
+    "strack": {"title": "Model Y 2025+ 維修手冊：前座滑軌馬達橋", "kind": "manual", "section": "1st Row Seat Track Motor Bridge", "accessed": "2026-12-27"},
+    "shead": {"title": "Model Y 2025+ 維修手冊：前座頭枕", "kind": "manual", "section": "Headrest - Front Seat", "accessed": "2026-12-27"},
+    "scblow": {"title": "Model Y 2025+ 維修手冊：前座墊風扇", "kind": "manual", "section": "Blower - Cushion - Front Seat", "accessed": "2026-12-27"},
+    "sbblow": {"title": "Model Y 2025+ 維修手冊：前椅背風扇", "kind": "manual", "section": "Blower - Backrest - Front Seat", "accessed": "2026-12-27"},
+    "fcam": {"title": "Model Y 2025+ 維修手冊：前保桿鏡頭", "kind": "manual", "section": "Camera - Front Fascia", "accessed": "2026-12-27"}
   },
   "rights": {
     "use": "零件的存在、位置與固定方式，依下列來源查核後用自己的文字摘述，沒有轉貼手冊的圖片與步驟。3D 模型是自行建模的示意：長寬高與軸距依車主手冊，曲面參考公開照片，外形完成後曾和緊急應變手冊的側視、俯視線圖比對輪廓。",
@@ -114,7 +147,84 @@
         0
       ],
       "stage": 0,
-      "shell": true
+      "shell": true,
+      "detailView": [
+        0.45,
+        0.9,
+        0.4
+      ],
+      "details": [
+        {
+          "id": "Skin",
+          "name": "外皮",
+          "status": "verified",
+          "evidence": "維修手冊列有前保桿總成；外形細節為示意。",
+          "sources": [
+            "fascia"
+          ],
+          "explode": [
+            0.08,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Lightbar",
+          "name": "燈條",
+          "status": "verified",
+          "evidence": "維修手冊寫前燈條固定在前端模組上；內部結構為示意。",
+          "sources": [
+            "light"
+          ],
+          "explode": [
+            0.18,
+            0,
+            0.32
+          ]
+        },
+        {
+          "id": "Headlamp",
+          "name": "頭燈",
+          "status": "verified",
+          "evidence": "維修手冊列有頭燈的拆裝章節；形狀與內部結構為示意。",
+          "sources": [
+            "head"
+          ],
+          "explode": [
+            0.52,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "BumperBeam",
+          "name": "防撞橫樑",
+          "status": "verified",
+          "evidence": "維修手冊寫前保桿橫梁固定在潰縮盒上；形狀為示意。",
+          "sources": [
+            "fbeam"
+          ],
+          "explode": [
+            -0.55,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "FrontCamera",
+          "name": "前鏡頭",
+          "status": "verified",
+          "evidence": "維修手冊寫前鏡頭裝在前保桿的鏡頭座上，並接有清洗噴嘴；形狀為示意。",
+          "sources": [
+            "fcam"
+          ],
+          "explode": [
+            0.56,
+            0,
+            -0.08
+          ]
+        }
+      ]
     },
     {
       "id": "Fender",
@@ -152,7 +262,98 @@
       ],
       "stage": 0,
       "mirror": true,
-      "shell": true
+      "shell": true,
+      "detailView": [
+        0.92,
+        -0.35,
+        0.3
+      ],
+      "details": [
+        {
+          "id": "DoorPanel",
+          "name": "門板",
+          "status": "verified",
+          "evidence": "維修手冊列有前車門總成；門板與飾條細節為示意。",
+          "sources": [
+            "fdoor"
+          ],
+          "explode": [
+            0,
+            0.36,
+            0
+          ]
+        },
+        {
+          "id": "Glass",
+          "name": "玻璃",
+          "status": "verified",
+          "evidence": "維修手冊寫前門玻璃固定在升降機的兩個滑塊上；形狀為示意。",
+          "sources": [
+            "dglass"
+          ],
+          "explode": [
+            0,
+            0,
+            0.56
+          ]
+        },
+        {
+          "id": "Regulator",
+          "name": "升降機",
+          "status": "verified",
+          "evidence": "維修手冊寫前門升降機裝在門內的封板總成上；形狀與位置為示意。",
+          "sources": [
+            "dreg"
+          ],
+          "explode": [
+            -0.04,
+            0.02,
+            0
+          ]
+        },
+        {
+          "id": "Trim",
+          "name": "內飾板",
+          "status": "verified",
+          "evidence": "維修手冊寫前門內飾板以扣件與螺栓固定在車門上；形狀為示意。",
+          "sources": [
+            "dtrim"
+          ],
+          "explode": [
+            0,
+            -0.28,
+            0
+          ]
+        },
+        {
+          "id": "Speaker",
+          "name": "喇叭",
+          "status": "verified",
+          "evidence": "維修手冊寫前門喇叭以螺栓固定在車門上；形狀與位置為示意。",
+          "sources": [
+            "dspk"
+          ],
+          "explode": [
+            0.16,
+            -0.02,
+            -0.1
+          ]
+        },
+        {
+          "id": "Mirror",
+          "name": "後視鏡",
+          "status": "verified",
+          "evidence": "維修手冊寫車外後視鏡以三支螺栓固定在前車門上；形狀為示意。",
+          "sources": [
+            "mirror"
+          ],
+          "explode": [
+            0.22,
+            0.56,
+            0.12
+          ]
+        }
+      ]
     },
     {
       "id": "RearDoor",
@@ -264,7 +465,112 @@
         1.35
       ],
       "stage": 2,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.92,
+        0.3,
+        0.32
+      ],
+      "details": [
+        {
+          "id": "Manifold",
+          "name": "冷媒與冷卻液歧管",
+          "status": "verified",
+          "evidence": "維修手冊列有 Supermanifold 歧管總成；形狀為示意。",
+          "sources": [
+            "heat"
+          ],
+          "explode": [
+            -0.14,
+            0,
+            0.04
+          ]
+        },
+        {
+          "id": "Octovalve",
+          "name": "八通閥",
+          "status": "verified",
+          "evidence": "維修手冊寫八通閥鎖在歧管上；形狀為示意。",
+          "sources": [
+            "octo"
+          ],
+          "explode": [
+            0,
+            -0.22,
+            0.04
+          ]
+        },
+        {
+          "id": "BatteryPump",
+          "name": "電池冷卻液泵",
+          "status": "verified",
+          "evidence": "維修手冊寫電池冷卻液泵以螺栓固定在歧管上；形狀與位置為示意。",
+          "sources": [
+            "bpump"
+          ],
+          "explode": [
+            0.06,
+            -0.14,
+            -0.2
+          ]
+        },
+        {
+          "id": "PowertrainPump",
+          "name": "動力冷卻液泵",
+          "status": "verified",
+          "evidence": "維修手冊寫動力冷卻液泵以螺栓固定在歧管上；形狀與位置為示意。",
+          "sources": [
+            "ppump"
+          ],
+          "explode": [
+            0.1,
+            0,
+            -0.22
+          ]
+        },
+        {
+          "id": "Chiller",
+          "name": "電池冷卻器",
+          "status": "verified",
+          "evidence": "維修手冊寫電池冷卻器以螺栓固定在歧管上；形狀與位置為示意。",
+          "sources": [
+            "chiller"
+          ],
+          "explode": [
+            0.1,
+            0.14,
+            -0.2
+          ]
+        },
+        {
+          "id": "CoolantBottle",
+          "name": "冷卻液瓶",
+          "status": "verified",
+          "evidence": "維修手冊寫冷卻液瓶前後各以螺絲固定在歧管上方；形狀為示意。",
+          "sources": [
+            "cbottle"
+          ],
+          "explode": [
+            0,
+            0,
+            0.18
+          ]
+        },
+        {
+          "id": "Compressor",
+          "name": "壓縮機",
+          "status": "verified",
+          "evidence": "維修手冊列有冷氣壓縮機並與歧管同屬熱泵總成；形狀為示意。",
+          "sources": [
+            "heat"
+          ],
+          "explode": [
+            0.04,
+            0.24,
+            -0.02
+          ]
+        }
+      ]
     },
     {
       "id": "Radiator",
@@ -283,7 +589,57 @@
         0
       ],
       "stage": 1,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.55,
+        0.9,
+        0.3
+      ],
+      "details": [
+        {
+          "id": "ActiveShutter",
+          "name": "主動格柵",
+          "status": "verified",
+          "evidence": "維修手冊寫拆散熱器前須先從冷卻風扇模組拆下主動格柵；葉片數與形狀為示意。",
+          "sources": [
+            "rad"
+          ],
+          "explode": [
+            0.32,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "Core",
+          "name": "散熱器",
+          "status": "verified",
+          "evidence": "維修手冊寫散熱器扣在風扇與風扇框總成上；形狀為示意。",
+          "sources": [
+            "rad"
+          ],
+          "explode": [
+            0.05,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "FanModule",
+          "name": "風扇與風扇框",
+          "status": "verified",
+          "evidence": "維修手冊列有冷卻風扇模組，散熱器與主動格柵皆固定於其上；葉片數與形狀為示意。",
+          "sources": [
+            "rad",
+            "fan"
+          ],
+          "explode": [
+            -0.25,
+            0,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "LowVoltageBattery",
@@ -360,7 +716,104 @@
       ],
       "stage": 2,
       "mirror": true,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.42,
+        0.92,
+        0.3
+      ],
+      "details": [
+        {
+          "id": "CushionFrame",
+          "name": "座墊骨架",
+          "status": "verified",
+          "evidence": "維修手冊寫前座椅的座墊骨架可單獨更換；形狀為示意。",
+          "sources": [
+            "sframe"
+          ],
+          "explode": [
+            0.06,
+            0,
+            -0.18
+          ]
+        },
+        {
+          "id": "Tracks",
+          "name": "滑軌",
+          "status": "verified",
+          "evidence": "維修手冊寫前座滑軌固定在座墊骨架與車身地板上；形狀為示意。",
+          "sources": [
+            "strack"
+          ],
+          "explode": [
+            0,
+            0,
+            -0.34
+          ]
+        },
+        {
+          "id": "Headrest",
+          "name": "頭枕",
+          "status": "verified",
+          "evidence": "維修手冊寫前座頭枕可從椅背取下；形狀為示意。",
+          "sources": [
+            "shead"
+          ],
+          "explode": [
+            -0.08,
+            0,
+            0.26
+          ]
+        },
+        {
+          "id": "CushionBlower",
+          "name": "座墊風扇",
+          "status": "verified",
+          "evidence": "維修手冊寫座墊風扇扣在座椅骨架上；形狀與位置為示意。",
+          "sources": [
+            "scblow"
+          ],
+          "explode": [
+            0.16,
+            0,
+            -0.02
+          ]
+        },
+        {
+          "id": "BackrestBlower",
+          "name": "椅背風扇",
+          "status": "verified",
+          "evidence": "維修手冊寫椅背風扇旋入椅背固定；形狀與位置為示意。",
+          "sources": [
+            "sbblow"
+          ],
+          "explode": [
+            -0.46,
+            0,
+            0.08
+          ]
+        },
+        {
+          "id": "Cushion",
+          "name": "座墊",
+          "status": "illustrative",
+          "explode": [
+            0.22,
+            0,
+            0.16
+          ]
+        },
+        {
+          "id": "Backrest",
+          "name": "椅背",
+          "status": "illustrative",
+          "explode": [
+            -0.18,
+            0,
+            0.14
+          ]
+        }
+      ]
     },
     {
       "id": "RearSeat",
@@ -396,7 +849,86 @@
         0,
         -0.92
       ],
-      "stage": 1
+      "stage": 1,
+      "detailView": [
+        0.65,
+        0.85,
+        0.48
+      ],
+      "details": [
+        {
+          "id": "TopCover",
+          "name": "上蓋",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            0.42
+          ]
+        },
+        {
+          "id": "AncillaryCover",
+          "name": "控制艙蓋",
+          "status": "verified",
+          "evidence": "維修手冊寫高壓電池設有控制艙蓋，拆下第二排座墊後可見其上的檢測孔蓋；形狀為示意。",
+          "sources": [
+            "probe"
+          ],
+          "explode": [
+            0,
+            0,
+            0.65
+          ]
+        },
+        {
+          "id": "CellModules",
+          "name": "電芯模組",
+          "status": "family",
+          "evidence": "MarkLines 拆解報導寫舊款 Model Y 電池含 4,416 顆 2170 圓柱電芯、排成四個模組，未確認是否與 2025 年後車型相同；模組形狀與表面電芯陣列為示意。",
+          "sources": [
+            "marklines"
+          ],
+          "explode": [
+            0,
+            0,
+            0.18
+          ]
+        },
+        {
+          "id": "CoolingPlate",
+          "name": "冷卻板",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.06
+          ]
+        },
+        {
+          "id": "Frame",
+          "name": "外框",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0,
+            -0.38
+          ]
+        },
+        {
+          "id": "FrontSkidPlate",
+          "name": "前護板",
+          "status": "verified",
+          "evidence": "維修手冊寫前護板以螺栓固定在高壓電池上；形狀為示意。",
+          "sources": [
+            "skid"
+          ],
+          "explode": [
+            0.3,
+            0,
+            -0.62
+          ]
+        }
+      ]
     },
     {
       "id": "FrontDrive",
@@ -415,14 +947,115 @@
         -0.85
       ],
       "stage": 3,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        0.85,
+        -0.45,
+        0.45
+      ],
+      "details": [
+        {
+          "id": "Inverter",
+          "name": "逆變器",
+          "status": "verified",
+          "evidence": "維修手冊寫前驅動逆變器以螺栓固定在前驅動單元的齒輪箱上；形狀為示意。",
+          "sources": [
+            "finv"
+          ],
+          "explode": [
+            0,
+            0,
+            0.2
+          ]
+        },
+        {
+          "id": "Gearbox",
+          "name": "齒輪箱",
+          "status": "verified",
+          "evidence": "維修手冊寫前驅動逆變器固定在前驅動單元的齒輪箱上；齒輪箱與馬達外殼形狀為示意。",
+          "sources": [
+            "finv"
+          ],
+          "explode": [
+            0,
+            0.22,
+            0
+          ]
+        },
+        {
+          "id": "HeatExchanger",
+          "name": "熱交換器",
+          "status": "verified",
+          "evidence": "維修手冊寫熱交換器以螺栓固定在前驅動單元上並連接冷卻液管；形狀與位置為示意。",
+          "sources": [
+            "fhex"
+          ],
+          "explode": [
+            0.22,
+            0.04,
+            0.24
+          ]
+        },
+        {
+          "id": "OilPump",
+          "name": "油泵",
+          "status": "verified",
+          "evidence": "維修手冊寫電動油泵以螺栓固定在前驅動單元上；形狀與位置為示意。",
+          "sources": [
+            "foil"
+          ],
+          "explode": [
+            0.2,
+            -0.12,
+            -0.14
+          ]
+        },
+        {
+          "id": "OilFilter",
+          "name": "油濾",
+          "status": "verified",
+          "evidence": "維修手冊寫油濾裝在前驅動單元上；形狀與位置為示意。",
+          "sources": [
+            "foil"
+          ],
+          "explode": [
+            0.2,
+            0.1,
+            -0.14
+          ]
+        },
+        {
+          "id": "Rotor",
+          "name": "轉子",
+          "status": "family",
+          "evidence": "MarkLines 拆解報導寫舊款前馬達為感應馬達、轉子導體為鑄鋁，未確認是否與 2025 年後車型相同；形狀為示意。",
+          "sources": [
+            "marklines"
+          ],
+          "explode": [
+            0,
+            -0.58,
+            0
+          ]
+        },
+        {
+          "id": "Stator",
+          "name": "定子",
+          "status": "illustrative",
+          "explode": [
+            0,
+            -0.22,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "RearDrive",
       "name": "後驅動單元",
       "text": "裝在兩後輪之間，含馬達、減速齒輪與逆變器。內部為示意。",
       "status": "verified",
-      "evidence": "緊急應變手冊寫後驅動單元在兩後輪之間。維修手冊寫它以三處固定在後副車架。手冊有 3DU、4DU 兩種，台灣版為哪種未確認。",
+      "evidence": "緊急應變手冊寫後驅動單元在兩後輪之間。維修手冊寫它以三處固定在後副車架。手冊有 3DU、4DU 兩種，後驅動單元照 3DU 繪製，台灣版用哪一種未確認。",
       "sources": [
         "erg",
         "rsub",
@@ -434,7 +1067,86 @@
         -1.78
       ],
       "stage": 3,
-      "inner": true
+      "inner": true,
+      "detailView": [
+        -0.85,
+        -0.45,
+        0.45
+      ],
+      "details": [
+        {
+          "id": "Inverter",
+          "name": "逆變器",
+          "status": "verified",
+          "evidence": "維修手冊寫 3DU 後驅動單元配有可獨立拆換的後驅動逆變器；形狀為示意。",
+          "sources": [
+            "rinv"
+          ],
+          "explode": [
+            0,
+            0,
+            0.2
+          ]
+        },
+        {
+          "id": "OilPump",
+          "name": "油泵",
+          "status": "verified",
+          "evidence": "維修手冊寫油泵裝在後驅動單元上；形狀與位置為示意。",
+          "sources": [
+            "roil"
+          ],
+          "explode": [
+            -0.2,
+            -0.12,
+            -0.14
+          ]
+        },
+        {
+          "id": "OilFilter",
+          "name": "油濾",
+          "status": "verified",
+          "evidence": "維修手冊寫油濾裝在後驅動單元上，可旋轉取下；形狀與位置為示意。",
+          "sources": [
+            "roil"
+          ],
+          "explode": [
+            -0.2,
+            0.1,
+            -0.14
+          ]
+        },
+        {
+          "id": "Gearbox",
+          "name": "齒輪箱",
+          "status": "illustrative",
+          "explode": [
+            0,
+            0.22,
+            0
+          ]
+        },
+        {
+          "id": "Rotor",
+          "name": "轉子",
+          "status": "illustrative",
+          "explode": [
+            0,
+            -0.58,
+            0
+          ]
+        },
+        {
+          "id": "Stator",
+          "name": "定子",
+          "status": "illustrative",
+          "explode": [
+            0,
+            -0.22,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "HvCable",
@@ -470,7 +1182,112 @@
         0,
         -1.1
       ],
-      "stage": 2
+      "stage": 2,
+      "detailView": [
+        0.65,
+        0.85,
+        0.48
+      ],
+      "details": [
+        {
+          "id": "Subframe",
+          "name": "副車架",
+          "status": "verified",
+          "evidence": "維修手冊列有雙馬達前副車架；形狀為示意。",
+          "sources": [
+            "fsub"
+          ],
+          "explode": [
+            0,
+            0,
+            -0.25
+          ]
+        },
+        {
+          "id": "StabilizerBar",
+          "name": "防傾桿",
+          "status": "verified",
+          "evidence": "維修手冊寫前防傾桿固定在前副車架上，兩端連接防傾桿連桿；形狀為示意。",
+          "sources": [
+            "fsway"
+          ],
+          "explode": [
+            0.36,
+            0,
+            0.02
+          ]
+        },
+        {
+          "id": "SteeringGear",
+          "name": "轉向機",
+          "status": "verified",
+          "evidence": "維修手冊列有左駕轉向機；形狀為示意。",
+          "sources": [
+            "steer"
+          ],
+          "explode": [
+            -0.42,
+            0,
+            0.08
+          ]
+        },
+        {
+          "id": "UpperControlArm",
+          "name": "上控制臂",
+          "status": "verified",
+          "evidence": "維修手冊寫前上控制臂一端接安裝座、另一端接轉向節；形狀為示意。",
+          "sources": [
+            "fuca"
+          ],
+          "explode": [
+            0,
+            0.04,
+            0.45
+          ]
+        },
+        {
+          "id": "LowerLinks",
+          "name": "下連桿",
+          "status": "verified",
+          "evidence": "維修手冊寫前懸吊下側有橫向與順向兩支連桿接到轉向節；形狀為示意。",
+          "sources": [
+            "fknuck"
+          ],
+          "explode": [
+            0,
+            0.28,
+            -0.18
+          ]
+        },
+        {
+          "id": "Knuckle",
+          "name": "轉向節",
+          "status": "verified",
+          "evidence": "維修手冊列有 AWD 前轉向節，上下連桿皆連接於此；形狀為示意。",
+          "sources": [
+            "fknuck"
+          ],
+          "explode": [
+            0,
+            0.58,
+            0
+          ]
+        },
+        {
+          "id": "StrutAssembly",
+          "name": "彈簧避震總成",
+          "status": "verified",
+          "evidence": "維修手冊寫前彈簧避震總成上接上控制臂安裝座、下接下橫向連桿；形狀為示意。",
+          "sources": [
+            "fstrut"
+          ],
+          "explode": [
+            0,
+            0.25,
+            0.24
+          ]
+        }
+      ]
     },
     {
       "id": "RearAxle",
@@ -489,7 +1306,113 @@
         0,
         -1.1
       ],
-      "stage": 2
+      "stage": 2,
+      "detailView": [
+        -0.65,
+        0.85,
+        0.48
+      ],
+      "details": [
+        {
+          "id": "Subframe",
+          "name": "副車架",
+          "status": "verified",
+          "evidence": "維修手冊列有後副車架；形狀為示意。",
+          "sources": [
+            "rsub"
+          ],
+          "explode": [
+            0,
+            -0.05,
+            -0.22
+          ]
+        },
+        {
+          "id": "StabilizerBar",
+          "name": "防傾桿",
+          "status": "verified",
+          "evidence": "維修手冊寫後防傾桿以螺栓固定在後副車架上，兩端連接連桿；形狀與位置為示意。",
+          "sources": [
+            "rsway"
+          ],
+          "explode": [
+            -0.35,
+            0,
+            0.05
+          ]
+        },
+        {
+          "id": "Spring",
+          "name": "彈簧",
+          "status": "verified",
+          "evidence": "維修手冊寫後彈簧坐在下後連桿上；形狀為示意。",
+          "sources": [
+            "spring"
+          ],
+          "explode": [
+            -0.1,
+            0.32,
+            0.26
+          ]
+        },
+        {
+          "id": "Damper",
+          "name": "避震器",
+          "status": "verified",
+          "evidence": "維修手冊列有後避震器，並於後彈簧章節寫明避震器接在下後連桿上；形狀為示意。",
+          "sources": [
+            "damper",
+            "spring"
+          ],
+          "explode": [
+            0.08,
+            0.26,
+            0.28
+          ]
+        },
+        {
+          "id": "ToeLink",
+          "name": "束角連桿",
+          "status": "verified",
+          "evidence": "維修手冊寫後束角連桿連接後副車架與後轉向節；形狀為示意。",
+          "sources": [
+            "rtoe"
+          ],
+          "explode": [
+            0.35,
+            0.25,
+            0.05
+          ]
+        },
+        {
+          "id": "LowerRearLink",
+          "name": "下後連桿",
+          "status": "verified",
+          "evidence": "維修手冊寫下後連桿連接後副車架與後轉向節；形狀為示意。",
+          "sources": [
+            "spring"
+          ],
+          "explode": [
+            -0.08,
+            0.3,
+            -0.18
+          ]
+        },
+        {
+          "id": "Knuckle",
+          "name": "轉向節",
+          "status": "verified",
+          "evidence": "維修手冊寫後輪轂固定在後轉向節上；形狀為示意。",
+          "sources": [
+            "rhub"
+          ],
+          "explode": [
+            0,
+            0.62,
+            0
+          ]
+        }
+      ]
     },
     {
       "id": "Wheel",
@@ -509,7 +1432,88 @@
         -0.9
       ],
       "stage": 1,
-      "mirror": true
+      "mirror": true,
+      "detailView": [
+        -0.92,
+        0.35,
+        0.28
+      ],
+      "details": [
+        {
+          "id": "Tire",
+          "name": "輪胎",
+          "in": "Front",
+          "status": "verified",
+          "evidence": "維修手冊列有輪圈與輪胎章節；胎紋與形狀為示意。",
+          "sources": [
+            "tires"
+          ],
+          "explode": [
+            0,
+            0.56,
+            0
+          ]
+        },
+        {
+          "id": "Rim",
+          "name": "輪圈",
+          "in": "Front",
+          "status": "verified",
+          "evidence": "維修手冊寫輪圈以螺帽固定；造型為示意。",
+          "sources": [
+            "wassem"
+          ],
+          "explode": [
+            0,
+            0.24,
+            0
+          ]
+        },
+        {
+          "id": "Hub",
+          "name": "輪轂",
+          "in": "Front",
+          "status": "verified",
+          "evidence": "維修手冊寫前輪轂以螺栓固定在前轉向節上；形狀為示意。",
+          "sources": [
+            "fhub"
+          ],
+          "explode": [
+            0,
+            -0.06,
+            0
+          ]
+        },
+        {
+          "id": "Rotor",
+          "name": "碟盤",
+          "in": "Front",
+          "status": "verified",
+          "evidence": "維修手冊列有前煞車碟盤；細節形狀為示意。",
+          "sources": [
+            "frotor"
+          ],
+          "explode": [
+            0,
+            0.08,
+            0
+          ]
+        },
+        {
+          "id": "Caliper",
+          "name": "卡鉗",
+          "status": "verified",
+          "evidence": "維修手冊寫雙馬達前煞車卡鉗以螺栓固定在前轉向節上；形狀為示意。",
+          "sources": [
+            "fcal"
+          ],
+          "explode": [
+            -0.22,
+            -0.22,
+            0
+          ]
+        }
+      ]
     }
   ],
   "drive": {
