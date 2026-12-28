@@ -1,6 +1,6 @@
 # 裝備分解圖
 
-用瀏覽器把裝備拆開來看的互動 3D 圖鑑。可以拆解、透視外殼、切剖面，點零件會顯示說明與資料來源；F-16V 還能在跑道起降、在空中飛行，Model Y 與 Cybercab 可以看行駛與充電時電往哪裡流，Cybercab 還能分成六大塊再合成一台車，星艦可以看起飛、熱分離，以及推進器與上段被發射塔夾回，DGX B200 可以看冷風與資料怎麼走，還能把 GPU、電源等零件再拆一層。
+用瀏覽器把裝備拆開來看的互動 3D 圖鑑。可以拆解、透視外殼、切剖面，點零件會顯示說明與資料來源；F-16V 還能在跑道起降、在空中飛行，Model Y 與 Cybercab 可以看行駛與充電時電往哪裡流，Cybercab 還能分成六大塊再合成一台車，星艦可以看起飛、熱分離，以及推進器與上段被發射塔夾回，DGX B200 可以看冷風與資料怎麼走。DGX B200 的 GPU 與電源、Model Y 的電池與車門等零件，還能再拆一層。
 
 本專案由 AI 查詢網路公開資料製作，可能有錯，請以原始來源為準。
 
@@ -15,18 +15,18 @@
 | 裝備 | 零件 | 線上頁面 |
 | --- | --- | --- |
 | F-16V Block 70 戰鬥機 | 21 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/f-16v-block70/) |
-| Tesla Model Y（2025 年後） | 24 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/tesla-model-y-2025/) |
+| Tesla Model Y（2025 年後） | 24 件，11 項可再拆 | [開啟](https://lushinshang.github.io/equipment-gallery/items/tesla-model-y-2025/) |
 | Tesla Cybercab（2026 年起） | 24 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/tesla-cybercab/) |
 | SpaceX 星艦 V3（含發射塔） | 23 件 | [開啟](https://lushinshang.github.io/equipment-gallery/items/starship-v3/) |
 | NVIDIA DGX B200 AI 伺服器 | 24 件，14 項可再拆 | [開啟](https://lushinshang.github.io/equipment-gallery/items/dgx-b200/) |
-| 康定級飛彈巡防艦 | 21 項裝備 | [開啟](https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html) |
+| 康定級飛彈巡防艦 | 21 項裝備，都可再拆 | [開啟](https://lushinshang.github.io/equipment-gallery/kangding/kangding_v2.html) |
 
 ## 可以做什麼
 
 | 操作 | 說明 |
 | --- | --- |
 | 全部拆開、分解 | 一鍵拆開，或拉滑桿控制拆開多少 |
-| 拆解內部、收合內部 | DGX B200 有 14 項零件可以再拆成 67 件細部，Model Y 有 11 項、66 件。先點零件，再按說明卡的「拆解內部」；同一種零件有好幾個時，只拆其中一個 |
+| 拆解內部、收合內部 | DGX B200 有 14 項零件可以再拆成 67 件細部，Model Y 有 11 項、66 件。先點零件，再按說明卡的「拆解內部」；同一種零件有好幾個時，只拆其中一個；左右成對的只拆左側。F-16V、Cybercab 與星艦目前沒有這個功能 |
 | 剖面、透視外殼 | 切開外殼，或讓外殼變透明，看內部零件 |
 | 顯示／隱藏標籤 | 零件名稱。手機與小視窗預設關閉 |
 | 起飛／略過／降落 | F-16V 滑跑、抬頭，離地後收起落架。降落時主輪先著地，再放下機頭。途中按「略過」直接切到飛行或停放 |
@@ -57,7 +57,7 @@ F-16V、Model Y、Cybercab、星艦與 DGX B200 的每個零件都標明查證�
 - 飛行動作為示意：主起落架向前收、前起落架向後收、減速板上下對開（最大 60 度）、襟副翼位置，依 Aircraft Information 對 F-16 系列的說明；滾轉時各舵面的偏轉角度與搭配、動畫速度、火焰外觀為示意。
 - 起降動作參考 F-16 系列資料。進場攻角 11 度與後燃器起飛（軍用推力的滑跑距離超過跑道一半時使用），依美國空軍 AFI 11-2F-16V3（2013 年版）。著地前打開減速板、著地後保持抬頭減速，依美國空軍 F-16C 事故調查報告（2011）。襟副翼最多放下 20 度，依 Aircraft Information。
 - 動畫簡化了進場姿態，直接把 11 度攻角當成機身抬頭角度。起飛抬頭 10 度、起降時間與速度、跑道外觀為示意。
-- Model Y 的長寬高、軸距與前後懸依 Tesla 車主手冊；曲面、內部形狀、車速、光點速度與數量、前後馬達的電力分配、開門角度為示意。外形完成後，曾和 Tesla 緊急應變手冊的側視、俯視線圖比對輪廓。零件表由本站自行整理，不是官方 BOM。
+- Model Y 的長寬高、軸距與前後懸依 Tesla 車主手冊；曲面、內部形狀、車速、光點速度與數量、前後馬達的電力分配、開門角度為示意。外形完成後，曾和 Tesla 緊急應變手冊的側視、俯視線圖比對輪廓。零件表由本站自行整理，不是官方 BOM。66 件細部零件中，55 件的存在依 2025 年後 Model Y 的維修手冊等來源，2 件依同系列資料，9 件為示意；細部的形狀都是示意。後驅動單元照 3DU 版本繪製，台灣版用哪一種沒有確認。
 - Cybercab 的零件位置主要依 Tesla 緊急應變手冊（2026-11-20 版）的線圖，長寬高依媒體轉述的訂購頁。軸距沒有查到官方數字，約 2.88 公尺是從線圖量出的估計值。模組的分法依媒體整理的產線參觀，零件歸屬、合成順序、開門角度與車速為示意；自駕電腦的位置沒有查到。
 - 星艦的全高、直徑與引擎數依 SpaceX；細部位置參考 spacecraft-models 的非官方尺寸整理（照片估算）；發射塔、發射台、儲槽分界與內部形狀為示意。動畫的步驟與時間依 SpaceX 第 16 次飛行公布的約略時間，不是實測；高度、距離、速度與塔臂角度為示意。那次降落有一具推進器中央引擎失效，動畫演的是正常順序。
 - DGX B200 的尺寸與零件數量依 NVIDIA 使用手冊與規格表，零件位置依手冊的配置圖估算，顏色參考規格表封面。電路板線路、鰭片數量、中介背板與導風罩的形狀、PCIe 交換晶片的確切位置、光點路徑與組裝順序為示意。前後風向依 NVIDIA 對 DGX H100 的說明；PCIe 訊號中繼晶片依媒體拍到的 HGX B200 基板。67 件細部零件中，22 件的存在有來源；其餘 45 件是依一般構造繪製的示意，例如電源、硬碟、熱管與風扇馬達的內部，不代表實際的內部設計。
@@ -73,7 +73,7 @@ docker compose up -d                 # 開啟 http://localhost:5174/
 ./verify.sh f-16v-block70            # 自動驗證
 ```
 
-每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。飛行與動作是選填，寫在 `parts.json` 的 `scene` 與 `motions`。要加起降，再填 `motions.runway`。車輛或伺服器的情境填 `drive`，火箭發射與回收填 `launch`，三者擇一。康定級是較早的作品，有自己的程式與環境，放在 [`kangding/`](./kangding/README.md)：
+每件裝備放在 `workspace/items/<代號>/`：`parts.json` 是零件表與來源，`build.py` 是建模程式。飛行與動作是選填，寫在 `parts.json` 的 `scene` 與 `motions`。要加起降，再填 `motions.runway`。零件要能再拆一層，在該零件填 `details`。車輛或伺服器的情境填 `drive`，火箭發射與回收填 `launch`，三者擇一。康定級是較早的作品，有自己的程式與環境，放在 [`kangding/`](./kangding/README.md)：
 
 ```bash
 cd kangding/docker-3d-lab
